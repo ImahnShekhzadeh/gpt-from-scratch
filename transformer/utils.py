@@ -239,14 +239,14 @@ def get_batch(
         low=0, high=len(data) - block_size, size=(batch_size,)
     )
 
-    input = torch.stack(
+    input_data = torch.stack(
         [data[idx : idx + block_size] for idx in indices], dim=0
     )
-    target = torch.stack(
+    target_data = torch.stack(
         [data[idx + 1 : idx + block_size + 1] for idx in indices], dim=0
     )
 
-    return input.to(device), target.to(device)
+    return input_data.to(device), target_data.to(device)
 
 
 def train_and_validate(
