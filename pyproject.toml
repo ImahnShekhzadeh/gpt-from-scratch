@@ -1,3 +1,8 @@
+# https://setuptools.pypa.io/en/latest/userguide/pyproject_config.html
+[build-system]
+requires = ["setuptools >= 61.0"]
+build-backend = "setuptools.build_meta"
+
 [project]
 
 name = "transformers"
@@ -10,6 +15,12 @@ license = {text = "MIT license"}
 requires-python = ">=3.10"
 
 dependencies = [
+    # numpy 1.x is required: torch 2.1's `torch.from_numpy` is
+    # incompatible with numpy 2.x; pyarrow must stay below 19 for the
+    # same reason (pyarrow>=19 hard-requires numpy>=2 at import time)
+    "numpy==1.26.*",
+    "pyarrow<19",
+    "pre-commit",
     "isort~=5.12",
     "black~=23.10",
     "wandb~=0.16",
@@ -24,6 +35,18 @@ dependencies = [
     "torchtext~=0.16",
     "evaluate~=0.4",
     "tiktoken~=0.6",
+]
+
+# https://docs.astral.sh/uv/guides/integration/pytorch/#installing-pytorch
+# (CUDA 12.1 wheels to match the CUDA 12.2 base image and torch~=2.1.0)
+[[tool.uv.index]]
+name = "pytorch-cu121"
+url = "https://download.pytorch.org/whl/cu121"
+explicit = true
+
+[tool.uv.sources]
+torch = [
+  { index = "pytorch-cu121", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
 ]
 
 [tool.isort]

@@ -1,31 +1,15 @@
-# Start from a CUDA image with full development environment
-FROM nvidia/cuda:12.2.2-cudnn8-devel-ubuntu22.04
+# Start from a CUDA runtime image (the -devel image is ~3.3 GB larger
+# compressed and not needed: torch is installed as a prebuilt wheel)
+FROM nvidia/cuda:12.2.2-cudnn8-runtime-ubuntu22.04
 
-# Install `conda` (not present in CUDA image)
-# Use of miniconda since full anaconda distribution not needed
-ENV MINICONDA_VERSION Miniconda3-latest-Linux-x86_64.sh
-ENV MINICONDA_SHA_256 \
-43651393236cb8bb4219dcd429b3803a60f318e5507d8d84ca00dafa0c69f1bb
+ENV DEBIAN_FRONTEND=noninteractive
+ENV TZ=Europe/Berlin
 
-RUN apt-get update && apt-get install -y curl && \
-    curl -O https://repo.anaconda.com/miniconda/$MINICONDA_VERSION && \
-    /bin/bash $MINICONDA_VERSION -b -p /opt/conda && \
-    rm $MINICONDA_VERSION && \
-    apt-get clean
-
-# Add `conda` to path; initialize `conda`, install specific python version,
-# update `conda` and install `pip` via `conda`
-ENV PATH /opt/conda/bin:$PATH
-RUN conda init bash && \
-    conda install -y python=3.10.3 && \
-    conda update -n base -c defaults conda && \
-    conda install -c conda-forge pip
-
-# Install PyTorch with CUDA support for 12.1 using `conda`,
-# and jupyter notebook
-RUN conda install -y pytorch=2.1.* torchvision torchaudio pytorch-cuda=12.1 \
-    -c pytorch -c nvidia
-RUN conda install anaconda::jupyter
+RUN apt-get update \
+    && apt-get install -y curl ca-certificates git tzdata \
+    && ln -fs /usr/share/zoneinfo/$TZ /etc/localtime \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
 
 # Set the working directory and expose default Jupyter port 8888
 WORKDIR /app
@@ -33,5 +17,18 @@ EXPOSE 8888
 
 # Copy files into docker container
 COPY pyproject.toml .
-RUN pip install --upgrade pip && \
-    pip install --no-cache-dir -e .
+
+# Install uv acc. to the instructions
+# https://docs.astral.sh/uv/guides/integration/docker/#installing-uv
+ADD https://astral.sh/uv/0.9.0/install.sh /uv-installer.sh
+RUN sh /uv-installer.sh && rm /uv-installer.sh
+ENV PATH="/root/.local/bin/:$PATH"
+
+# Install python with uv, create a virtual environment and install the
+# project (incl. dependencies, cf. `pyproject.toml`) with uv instead of
+# conda; configure git
+RUN uv python install 3.11.11 \
+    && uv venv --python 3.11.11 \
+    && uv pip install -e . \
+    && uv pip install jupyter \
+    && git config --global --add safe.directory /app
