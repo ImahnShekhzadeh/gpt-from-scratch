@@ -32,3 +32,5 @@ wandb/
 
 # meta data for Shakespeare dataset
 meta.json
+
+uv.lock
