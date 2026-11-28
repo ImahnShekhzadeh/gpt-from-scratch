@@ -177,8 +177,11 @@ def load_datasets(
         For the openwebtext dataset, the vocabulary is `None`.
     """
     if dataset == "shakespeare":
-        train_data = torch.load("train_data_shakespeare.pt")
-        val_data = torch.load("val_data_shakespeare.pt")
+        # `data.py` saves numpy arrays (`.npy`); load them zero-copy as
+        # tensors (`.npy` is preferred over `torch.save` because it is not
+        # pickle-based and can be memory-mapped for large datasets)
+        train_data = torch.from_numpy(np.load("train_data_shakespeare.npy"))
+        val_data = torch.from_numpy(np.load("val_data_shakespeare.npy"))
         with open("meta.json", "r") as f:
             meta_data = json.load(f)
         vocab_size = meta_data["vocab_size"]
@@ -187,8 +190,14 @@ def load_datasets(
     elif dataset == "openweb":
         bpe_tokenizer = tiktoken.get_encoding("gpt2")
 
-        train_data = torch.load("train_data_openweb.pt")
-        val_data = torch.load("val_data_openweb.pt")
+        # memory-map the (potentially huge) `.npy` files saved by `data.py`;
+        # `torch.from_numpy` shares memory with the memmap (zero-copy)
+        train_data = torch.from_numpy(
+            np.load("train_data_openweb.npy", mmap_mode="r")
+        )
+        val_data = torch.from_numpy(
+            np.load("val_data_openweb.npy", mmap_mode="r")
+        )
         vocab_size = bpe_tokenizer.n_vocab
         vocab = None
 
