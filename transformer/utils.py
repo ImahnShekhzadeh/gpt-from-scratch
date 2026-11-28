@@ -599,6 +599,6 @@ def generate_text(
         generated_text = decode(gen_tok.squeeze(dim=0).tolist(), vocab=vocab)
     else:
         generated_text = tokenizer.decode(
-            tokens=gen_tok.squeeze(dim=0).tolis()
+            tokens=gen_tok.squeeze(dim=0).tolist()
         )
     logging.info(f"Generated text:\n\n{generated_text}")
