@@ -180,8 +180,12 @@ def load_datasets(
         # `data.py` saves numpy arrays (`.npy`); load them zero-copy as
         # tensors (`.npy` is preferred over `torch.save` because it is not
         # pickle-based and can be memory-mapped for large datasets)
-        train_data = torch.from_numpy(np.load("train_data_shakespeare.npy"))
-        val_data = torch.from_numpy(np.load("val_data_shakespeare.npy"))
+        train_data = torch.from_numpy(
+            np.load("train_data_shakespeare.npy", allow_pickle=False)
+        )
+        val_data = torch.from_numpy(
+            np.load("val_data_shakespeare.npy", allow_pickle=False)
+        )
         with open("meta.json", "r") as f:
             meta_data = json.load(f)
         vocab_size = meta_data["vocab_size"]
@@ -193,10 +197,12 @@ def load_datasets(
         # memory-map the (potentially huge) `.npy` files saved by `data.py`;
         # `torch.from_numpy` shares memory with the memmap (zero-copy)
         train_data = torch.from_numpy(
-            np.load("train_data_openweb.npy", mmap_mode="r")
+            np.load(
+                "train_data_openweb.npy", mmap_mode="r", allow_pickle=False
+            )
         )
         val_data = torch.from_numpy(
-            np.load("val_data_openweb.npy", mmap_mode="r")
+            np.load("val_data_openweb.npy", mmap_mode="r", allow_pickle=False)
         )
         vocab_size = bpe_tokenizer.n_vocab
         vocab = None
