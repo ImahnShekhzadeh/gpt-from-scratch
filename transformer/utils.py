@@ -181,10 +181,10 @@ def load_datasets(
         # tensors (`.npy` is preferred over `torch.save` because it is not
         # pickle-based and can be memory-mapped for large datasets)
         train_data = torch.from_numpy(
-            np.load("train_data_shakespeare.npy", allow_pickle=False)
+            np.load("train_data_shakespeare.npy", mmap_mode="r", allow_pickle=False)
         )
         val_data = torch.from_numpy(
-            np.load("val_data_shakespeare.npy", allow_pickle=False)
+            np.load("val_data_shakespeare.npy", mmap_mode="r", allow_pickle=False)
         )
         with open("meta.json", "r") as f:
             meta_data = json.load(f)
