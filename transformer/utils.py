@@ -232,8 +232,8 @@ def get_batch(
         device: Device on which the code is executed.
 
     Returns:
-        Batch of input in shape `(N, block_size)` and target tensors in shape
-        `(N, block_size)`.
+        Batch of input in shape `(batch_size, block_size)` and target tensors in shape
+        `(batch_size, block_size)`.
     """
     indices = torch.randint(
         low=0, high=len(data) - block_size, size=(batch_size,)
