@@ -1,0 +1,29 @@
+# Build context: only the files the Dockerfile COPYs are needed
+# (pyproject.toml, configs/, transformer/). Everything else — VCS, docs,
+# data, outputs, virtualenvs — is excluded so it is never sent to the
+# builder (and can never leak into the image via COPY/ADD).
+.git
+.gitignore
+.github
+.pre-commit-config.yaml
+.dockerignore
+Dockerfile*
+LICENSE
+README.md
+visualiz
+.venv
+venv
+__pycache__
+*.py[cod]
+transformers.egg-info
+*.npy
+all_sentences.npy
+meta.json
+.data/
+outputs/
+wandb/
+*.log
+.ipynb_checkpoints
+.vscode
+test_sth.ipynb
+uv.lock
