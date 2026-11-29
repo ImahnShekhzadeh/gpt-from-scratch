@@ -9,8 +9,8 @@ name = "transformers"
 version = "1.0.0"
 description = "Attention is all you need"
 authors = [{name = "Imahn Shekhzadeh"}]
-license = {text = "MIT license"}
-requires-python = ">=3.10"
+license = "MIT"
+requires-python = ">=3.11"
 
 dependencies = [
     # numpy 1.x is required: torch 2.1's `torch.from_numpy` is
@@ -34,6 +34,9 @@ dependencies = [
     "evaluate~=0.4",
     "tiktoken~=0.6",
 ]
+
+[tool.setuptools.packages.find]
+where = ["."]
 
 # https://docs.astral.sh/uv/guides/integration/pytorch/#installing-pytorch
 # (CUDA 12.1 wheels to match the CUDA 12.2 base image and torch~=2.1.0)
