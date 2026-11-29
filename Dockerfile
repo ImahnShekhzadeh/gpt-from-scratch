@@ -19,8 +19,19 @@ ADD https://astral.sh/uv/0.9.0/install.sh /uv-installer.sh
 RUN sh /uv-installer.sh && rm /uv-installer.sh
 ENV PATH="/root/.local/bin/:$PATH"
 
+# Create the venv at /opt/venv, outside /app: the README mounts the host
+# dir over /app at runtime, which would shadow a venv baked into /app and
+# make `uv run` re-install all packages into the mounted dir on first run
 RUN uv python install 3.11.11 \
-    && uv venv --python 3.11.11 \
-    && uv pip install -e . \
-    && uv pip install jupyter \
+    && uv venv /opt/venv --python 3.11.11 \
+    && uv pip install --python /opt/venv/bin/python -e . \
+    && uv pip install --python /opt/venv/bin/python jupyter \
     && git config --global --add safe.directory /app
+
+# Use the baked venv by default; `uv run --no-project ...` then reuses it.
+# UV_PROJECT_ENVIRONMENT additionally redirects project-mode uv commands
+# (`uv run` / `uv sync`) to the baked venv, so no .venv is ever created in
+# the mounted /app
+ENV VIRTUAL_ENV=/opt/venv
+ENV UV_PROJECT_ENVIRONMENT=/opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
