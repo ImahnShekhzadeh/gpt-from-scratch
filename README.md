@@ -11,33 +11,35 @@ First build the docker container,
 ```
 docker build -f Dockerfile -t transformers:1.0.0 .
 ```
+The `docker run` commands below run the container as your host user (`--user $(id -u):$(id -g)`), so that files written to the mounted directory (datasets, checkpoints, `meta.json`) are owned by you and not by root.
+
 ### Shakespeare
 To run the preprocessing for the Shakespeare dataset, run
 ```
-docker run --shm-size 512m --rm -v $(pwd):/app --gpus all -it transformers:1.0.0 uv run --no-project /app/transformer/data.py --train_split 0.8 --dataset shakespeare
+docker run --shm-size 512m --rm --user $(id -u):$(id -g) -v $(pwd):/app --gpus all -it transformers:1.0.0 uv run --no-project /app/transformer/data.py --train_split 0.8 --dataset shakespeare
 ```
 This saves two tensor files and one `.json` file containing the metadata. Note that for the Shakespeare dataset, a character-level tokenization is chosen, i.e. one token is one character.
 
 Then to run the training,
 ```
-docker run --shm-size 512m --rm -v $(pwd):/app --gpus all -it transformers:1.0.0 uv run --no-project /app/transformer/run.py --config configs/conf.json --train
+docker run --shm-size 512m --rm --user $(id -u):$(id -g) -v $(pwd):/app --gpus all -it transformers:1.0.0 uv run --no-project /app/transformer/run.py --config configs/conf.json --train
 ```
 You can also specify a W&B key by appending `--wandb__api_key ...` and change the saving path.
 
 ### OpenWebText
 To run the preprocessing for the Shakespeare dataset, run
 ```
-docker run --shm-size 512m --rm -v $(pwd):/app --gpus all -it transformers:1.0.0 uv run --no-project /app/transformer/data.py --train_split 0.9 --dataset openweb --num_proc 4
+docker run --shm-size 512m --rm --user $(id -u):$(id -g) -v $(pwd):/app --gpus all -it transformers:1.0.0 uv run --no-project /app/transformer/data.py --train_split 0.9 --dataset openweb --num_proc 4
 ```
 This saves two tensor files. Note that the GPT2 tokenizer is used, which uses BPE.
 ```
-docker run --shm-size 512m --rm -v $(pwd):/app --gpus all -it transformers:1.0.0 uv run --no-project /app/transformer/run.py --config configs/conf.json --train
+docker run --shm-size 512m --rm --user $(id -u):$(id -g) -v $(pwd):/app --gpus all -it transformers:1.0.0 uv run --no-project /app/transformer/run.py --config configs/conf.json --train
 ```
 By default, [`torch.compile()`](https://pytorch.org/docs/stable/generated/torch.compile.html) is used, which reduces training time.
 
 In order to generate text from a pre-trained model, run
 ```
-docker run --shm-size 512m --rm -v $(pwd):/app --gpus all -it transformers:1.0.0 uv run --no-project /app/transformer/run.py --config configs/conf.json --loading_path <loading_path> --num_steps 0
+docker run --shm-size 512m --rm --user $(id -u):$(id -g) -v $(pwd):/app --gpus all -it transformers:1.0.0 uv run --no-project /app/transformer/run.py --config configs/conf.json --loading_path <loading_path> --num_steps 0
 ```
 
 In the original [Attention is All You Need](http://arxiv.org/abs/1706.03762) paper, the model is reported to have about `65`M parameters, the implemented transformer in this repo - with the options provided in `configs/conf.json` - has about `63`M params.

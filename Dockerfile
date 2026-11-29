@@ -17,9 +17,19 @@ EXPOSE 8888
 
 COPY pyproject.toml .
 
-ADD https://astral.sh/uv/0.9.0/install.sh /uv-installer.sh
+ADD https://astral.sh/uv/0.13.10/install.sh /uv-installer.sh
+# Install uv into /usr/local/bin (already on PATH and world-accessible):
+# /root is mode 0700, so a non-root container user (`--user $(id -u):$(id -g)`)
+# cannot execute /root/.local/bin/uv
+ENV UV_INSTALL_DIR=/usr/local/bin
 RUN sh /uv-installer.sh && rm /uv-installer.sh
-ENV PATH="/root/.local/bin/:$PATH"
+
+# Keep uv's managed pythons and its cache outside $HOME, so that non-root
+# container users can use them as well
+ENV UV_PYTHON_INSTALL_DIR=/opt/uv-python
+ENV UV_CACHE_DIR=/tmp/uv-cache
+# Triton compiles driver.c at runtime and caches the result under $HOME/.triton
+ENV TRITON_CACHE_DIR=/tmp/triton-cache
 
 # Create the venv at /opt/venv, outside /app: the README mounts the host
 # dir over /app at runtime, which would shadow a venv baked into /app and
