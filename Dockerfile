@@ -34,10 +34,8 @@ RUN uv python install 3.11.11 \
 # Cache dirs under /tmp for runtime use only: they must be writable by
 # non-root container users, so they are deliberately NOT used during the
 # build above (that would leave root-owned files behind and cause
-# "Permission denied" at runtime). The dirs are not pre-created either:
-# /tmp is mode 1777, so uv/triton create them on first use, owned by the
-# running user. By default, uv's cache and triton's driver.c cache live
-# under `$HOME`, which is not writable with `--user`
+# "Permission denied" at runtime). By default, uv's cache and triton's
+# driver.c cache live under `$HOME`, which is not writable with `--user`
 ENV UV_CACHE_DIR=/tmp/uv-cache
 ENV TRITON_CACHE_DIR=/tmp/triton-cache
 
