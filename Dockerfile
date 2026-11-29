@@ -4,10 +4,12 @@ ENV DEBIAN_FRONTEND=noninteractive
 ENV TZ=Europe/Berlin
 
 RUN apt-get update \
-    && apt-get install -y curl ca-certificates git tzdata \
+    && apt-get install -y curl ca-certificates git tzdata build-essential \
     && ln -fs /usr/share/zoneinfo/$TZ /etc/localtime \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
+
+ENV CC=gcc CXX=g++
 
 # Set the working directory and expose default Jupyter port 8888
 WORKDIR /app
