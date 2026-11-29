@@ -13,11 +13,6 @@ license = "MIT"
 requires-python = ">=3.11"
 
 dependencies = [
-    # numpy 1.x is required: torch 2.1's `torch.from_numpy` is
-    # incompatible with numpy 2.x; pyarrow must stay below 19 for the
-    # same reason (pyarrow>=19 hard-requires numpy>=2 at import time)
-    "numpy==1.26.*",
-    "pyarrow<19",
     "pre-commit",
     "isort~=5.12",
     "black~=23.10",
@@ -29,13 +24,16 @@ dependencies = [
     "torchinfo~=1.8",
     "datasets~=2.17",
     "tokenizers~=0.15",
-    "torch~=2.1.0",
+    "torch~=2.15",
     "evaluate~=0.4",
     "tiktoken~=0.6",
 ]
 
 [tool.setuptools.packages.find]
 where = ["."]
+
+[tool.ruff.lint]
+select = ["NPY201"]
 
 [tool.isort]
 profile="black"
