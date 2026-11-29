@@ -124,7 +124,7 @@ class Transformer(nn.Module):
             embedding_dim,
             vocab_size,
             bias=False,
-        )  # unembedding 
+        )  # unembedding
         self.embedding.weight = self.pre_softmax_linear.weight  # weight tying
         self.dropout = nn.Dropout(p=dropout_rate)
 
