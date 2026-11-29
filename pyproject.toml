@@ -37,20 +37,7 @@ dependencies = [
 [tool.setuptools.packages.find]
 where = ["."]
 
-# https://docs.astral.sh/uv/guides/integration/pytorch/#installing-pytorch
-# (CUDA 12.1 wheels to match the CUDA 12.2 base image and torch~=2.1.0)
-[[tool.uv.index]]
-name = "pytorch-cu121"
-url = "https://download.pytorch.org/whl/cu121"
-explicit = true
-
-[tool.uv.sources]
-torch = [
-  { index = "pytorch-cu121", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
-]
-
 [tool.isort]
-
 profile="black"
 line_length=79
 # necessary to get `isort` working in Docker container:
