@@ -30,7 +30,6 @@ dependencies = [
     "datasets~=2.17",
     "tokenizers~=0.15",
     "torch~=2.1.0",
-    "torchtext~=0.16",
     "evaluate~=0.4",
     "tiktoken~=0.6",
 ]
