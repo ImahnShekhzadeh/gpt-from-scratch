@@ -8,9 +8,7 @@ build-backend = "setuptools.build_meta"
 name = "transformers"
 version = "1.0.0"
 description = "Attention is all you need"
-authors = [
-    {name = "Imahn Shekhzadeh", email = "imahn.shekhzadeh@posteo.de"},
-]
+authors = [{name = "Imahn Shekhzadeh"}]
 license = {text = "MIT license"}
 requires-python = ">=3.10"
 
@@ -67,4 +65,3 @@ known_third_party = ["wandb"]
 
 [tool.black]
 line-length = 79
-exclude = "setup.py"
