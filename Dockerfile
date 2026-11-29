@@ -21,12 +21,9 @@ ADD https://astral.sh/uv/0.13.10/install.sh /uv-installer.sh
 ENV UV_INSTALL_DIR=/usr/local/bin
 RUN sh /uv-installer.sh && rm /uv-installer.sh
 
-# Keep uv's managed pythons and its cache outside `$HOME`, so that non-root
-# container users can use them as well
+# Keep uv's managed pythons outside `$HOME`, so that non-root container
+# users can read them (/opt/venv symlinks into this directory)
 ENV UV_PYTHON_INSTALL_DIR=/opt/uv-python
-ENV UV_CACHE_DIR=/tmp/uv-cache
-# Triton compiles driver.c at runtime and caches the result under `$HOME/.triton`
-ENV TRITON_CACHE_DIR=/tmp/triton-cache
 
 # Create the venv at /opt/venv, outside /app: the README mounts the host
 # dir over /app at runtime, which would shadow a venv baked into /app and
@@ -36,6 +33,16 @@ RUN uv python install 3.11.11 \
     && uv pip install --python /opt/venv/bin/python -e . \
     && uv pip install --python /opt/venv/bin/python jupyter \
     && git config --global --add safe.directory /app
+
+# Cache dirs under /tmp for runtime use only: they must be writable by
+# non-root container users, so they are deliberately NOT used during the
+# build above (that would leave root-owned files behind and cause
+# "Permission denied" at runtime). By default, uv's cache and triton's
+# driver.c cache live under `$HOME`, which is not writable with `--user`
+ENV UV_CACHE_DIR=/tmp/uv-cache
+ENV TRITON_CACHE_DIR=/tmp/triton-cache
+RUN mkdir -p /tmp/uv-cache /tmp/triton-cache \
+    && chmod 1777 /tmp/uv-cache /tmp/triton-cache
 
 # Use the baked venv by default; `uv run --no-project ...` then reuses it.
 # UV_PROJECT_ENVIRONMENT additionally redirects project-mode uv commands
