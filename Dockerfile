@@ -24,9 +24,9 @@ EXPOSE 8888
 # - on platforms without a host mount (e.g. RunPod), the copied code is used
 #   directly. `.dockerignore` keeps .git, data, outputs etc. out of the
 #   build context entirely
-COPY pyproject.toml /app/
-COPY configs/ /app/configs/
-COPY transformer/ /app/transformer/
+COPY pyproject.toml ./
+COPY configs/ ./configs/
+COPY transformer/ ./transformer/
 
 ADD https://astral.sh/uv/0.13.10/install.sh /uv-installer.sh
 ENV UV_INSTALL_DIR=/usr/local/bin
