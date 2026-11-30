@@ -15,18 +15,9 @@ ENV CC=gcc CXX=g++
 WORKDIR /app
 EXPOSE 8888
 
-# Copy the project files into the image explicitly (SonarQube docker:S6470
-# forbids copying the whole build context via `COPY . ...`): pyproject.toml
-# is needed by `uv pip install -e .` below; configs/ and transformer/ are
-# needed at runtime. One image covers both deployment styles:
-# - locally, `docker run -v $(pwd):/app` shadows /app with the host dir
-#   (same content), while the venv stays at /opt/venv
-# - on platforms without a host mount (e.g. RunPod), the copied code is used
-#   directly. `.dockerignore` keeps .git, data, outputs etc. out of the
-#   build context entirely
 COPY pyproject.toml .
-COPY configs/ ./configs/
-COPY transformer/ ./transformer/
+COPY configs ./configs
+COPY transformer ./transformer
 
 ADD https://astral.sh/uv/0.13.10/install.sh /uv-installer.sh
 ENV UV_INSTALL_DIR=/usr/local/bin
