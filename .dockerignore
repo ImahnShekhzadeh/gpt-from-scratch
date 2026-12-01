@@ -1,5 +1,5 @@
 # Build context: only the files the Dockerfile COPYs are needed
-# (pyproject.toml, configs/, transformer/). Everything else — VCS, docs,
+# (pyproject.toml, configs, transformer). Everything else — VCS, docs,
 # data, outputs, virtualenvs — is excluded so it is never sent to the
 # builder (and can never leak into the image via COPY/ADD).
 .git
@@ -19,9 +19,9 @@ transformers.egg-info
 *.npy
 all_sentences.npy
 meta.json
-.data/
-outputs/
-wandb/
+.data
+outputs
+wandb
 *.log
 .ipynb_checkpoints
 .vscode
