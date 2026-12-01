@@ -14,7 +14,7 @@ import datasets
 import numpy as np
 import tiktoken
 
-from options import get_parser__data_prep
+from options import config_to_namespace, get_parser
 
 
 def encode(text: str, vocab: List[str]) -> List[int]:
@@ -200,9 +200,11 @@ def main(
 
 
 if __name__ == "__main__":
-    parser = get_parser__data_prep()
-    args = parser.parse_args()
-    print(f"Flags:\n{args}\n")
+    parser = get_parser()
+    parsed = parser.parse_args()
+    args = config_to_namespace(parsed.config)
+    args.config = parsed.config
+    print(f"Config:\n{args}\n")
 
     main(
         train_split=args.train_split,

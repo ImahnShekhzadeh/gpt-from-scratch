@@ -196,8 +196,7 @@ if __name__ == "__main__":
     console_handler.setLevel(log_level)
     logging.getLogger().addHandler(console_handler)
 
-    if args.config is not None and os.path.exists(args.config):
-        logging.info(f"Config file '{args.config}' found and loaded.")
+    logging.info(f"Config file '{args.config}' loaded.")
     logging.info(args)
 
     # define world size (number of GPUs)

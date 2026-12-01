@@ -28,6 +28,7 @@ from torch.utils.data import DataLoader, DistributedSampler, IterableDataset
 
 from architecture.attention import get_subsequent_mask
 from data import decode, encode
+from options import config_to_namespace
 
 
 def total_norm__grads(model: nn.Module) -> float:
@@ -78,39 +79,15 @@ def setup(rank: int, world_size: int, backend: str = "nccl"):
 
 def retrieve_args(parser: ArgumentParser) -> Namespace:
     """
-    Retrieve and parse the args; some args might have been passed in a JSON
-    config file.
+    Parse the CLI (only `--config`) and build the args namespace from the JSON
+    config file, then run the checks.
 
     Returns:
         Argparse options.
     """
-    args = parser.parse_args()
-
-    if args.config is not None:
-        if os.path.exists(args.config):
-            assert args.config.endswith(".json"), (
-                f"Config file should be a JSON file, but is a '{args.config}' "
-                "file."
-            )
-            with open(args.config, "r") as f:
-                config_args = json.load(f)  # type: dict
-
-            # List all registered arguments
-            registered_args = {action.dest for action in parser._actions}
-
-            # Check if all config keys are known to the parser
-            unknown_args = set(config_args) - registered_args
-
-            # Check for unknown arguments
-            if unknown_args:
-                raise ValueError(
-                    f"Unknown argument(s) in JSON config: {unknown_args}"
-                )
-
-            parser.set_defaults(**config_args)
-            args = parser.parse_args()
-        else:
-            raise ValueError(f"Config file '{args.config}' not found.")
+    parsed = parser.parse_args()
+    args = config_to_namespace(parsed.config)
+    args.config = parsed.config
 
     check_args(args)
 
@@ -126,7 +103,8 @@ def check_args(args: Namespace) -> None:
     """
 
     # create saving dir if non-existent
-    os.makedirs(args.saving_path, exist_ok=True)
+    if args.saving_path:
+        os.makedirs(args.saving_path, exist_ok=True)
 
     assert args.compile_mode in [
         None,
@@ -150,16 +128,16 @@ def check_args(args: Namespace) -> None:
     if args.train:
         assert (
             args.num_steps > 0
-        ), "Number of epochs should be greater than 0 when training."
+        ), "Number of steps should be greater than 0 when training."
     else:
         if args.num_steps > 0:
             logging.warning(
-                "`--train` flag not set, but `--num_steps > 0` is provided."
+                "'train' is false in the config, but 'num_steps' > 0 is set. "
                 "Training will NOT be performed."
             )
         assert args.loading_path is not None, (
-            "`--train` flag was not passed, so please provide a path to load "
-            "the model from."
+            "'train' is false in the config, so please provide a "
+            "'loading_path' to load the model from."
         )
 
 
