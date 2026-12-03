@@ -76,7 +76,7 @@ def setup(rank: int, world_size: int, backend: str = "nccl"):
     )
 
 
-def check_args(cfg: DictConfig) -> None:
+def check_options(cfg: DictConfig) -> None:
     """
     Check provided config flags.
 

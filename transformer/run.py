@@ -19,7 +19,7 @@ from torch import multiprocessing as mp
 from torch import optim
 from torch.nn.parallel import DistributedDataParallel as DDP
 from utils import (
-    check_args,
+    check_options,
     cleanup,
     generate_text,
     load_checkpoint,
@@ -192,7 +192,7 @@ def main(cfg: DictConfig) -> None:
     Args:
         cfg: configuration from Hydra containing keys and values
     """
-    check_args(cfg)
+    check_options(cfg)
 
     # Setup basic configuration for logging
     log_level = logging.INFO
