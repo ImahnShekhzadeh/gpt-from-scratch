@@ -1,7 +1,3 @@
-# Hydra configuration. Override any value from the CLI, e.g.
-#   uv run --no-project transformer/run.py training.batch_size=64 training.num_steps=2500
-# or run a sweep with `hydra.mode=MULTIRUN training.num_steps=100,1000`.
-
 dataset:
   name: shakespeare  # 'shakespeare' or 'openweb'
   train_split: 0.8
