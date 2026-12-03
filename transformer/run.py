@@ -110,8 +110,6 @@ def main(
         load_checkpoint(
             model=model,
             optimizer=optimizer,
-            # checkpoints contain only tensors and primitives (see
-            # `save_checkpoint`), so the safe `weights_only=True` load works
             checkpoint=torch.load(
                 args.loading_path, map_location=map_location, weights_only=True
             ),
