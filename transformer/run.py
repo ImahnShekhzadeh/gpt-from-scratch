@@ -111,7 +111,7 @@ def main(
             model=model,
             optimizer=optimizer,
             checkpoint=torch.load(
-                args.loading_path, map_location=map_location, weights_only=True
+                args.loading_path, map_location=map_location
             ),
         )
 
