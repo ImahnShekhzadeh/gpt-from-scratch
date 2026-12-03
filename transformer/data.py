@@ -11,10 +11,10 @@ from typing import Dict, List, Optional
 from warnings import warn
 
 import datasets
+import hydra
 import numpy as np
 import tiktoken
-
-from options import get_parser__data_prep
+from omegaconf import DictConfig
 
 
 def encode(text: str, vocab: List[str]) -> List[int]:
@@ -167,21 +167,19 @@ def save_openweb(train_split: int, num_proc: Optional[int] = None) -> None:
         array.flush()
 
 
-def main(
-    train_split: int = 0.8,
-    dataset: str = "shakespeare",
-    num_proc: Optional[int] = None,
-) -> None:
+@hydra.main(version_base="1.3", config_path="../configs", config_name="conf")
+def main(cfg: DictConfig) -> None:
     """
     Save the chosen dataset (and some meta data for the Shakespeare dataset)
     to disk.
 
     Args:
-        train_split: Fraction of the dataset to use for training.
-        dataset: Dataset to use. Options are 'shakespeare' and 'openweb'.
-        num_proc: Number of processes when downloading and generating the
-            openweb dataset locally. Multiprocessing is disabled by default.
+        cfg: configuration from Hydra containing keys and values
     """
+    train_split = cfg.dataset.train_split
+    dataset = cfg.dataset.name
+    num_proc = cfg.dataset.num_proc
+
     assert (
         0 < train_split < 1
     ), f"Train split should be > 0 and < 1, but is instead {train_split}"
@@ -191,7 +189,7 @@ def main(
     ], f"Dataset should be 'shakespeare' or 'openweb', but is '{dataset}'."
 
     if dataset == "shakespeare" and num_proc is not None:
-        warn("Argument `num_proc` is ignored for the Shakespeare dataset.")
+        warn("`dataset.num_proc` is ignored for the Shakespeare dataset.")
 
     if dataset == "shakespeare":
         save_shakespeare(train_split=train_split)
@@ -200,12 +198,4 @@ def main(
 
 
 if __name__ == "__main__":
-    parser = get_parser__data_prep()
-    args = parser.parse_args()
-    print(f"Flags:\n{args}\n")
-
-    main(
-        train_split=args.train_split,
-        dataset=args.dataset,
-        num_proc=args.num_proc,
-    )
+    main()

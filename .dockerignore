@@ -27,3 +27,4 @@ wandb
 .vscode
 test_sth.ipynb
 uv.lock
+multirun

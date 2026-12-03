@@ -6,7 +6,6 @@ import os
 import shutil
 import sys
 import urllib
-from argparse import ArgumentParser, Namespace
 from copy import deepcopy
 from math import ceil
 from time import perf_counter
@@ -17,6 +16,7 @@ import numpy as np
 import tiktoken
 import torch
 import wandb
+from omegaconf import DictConfig
 from prettytable import PrettyTable
 from scheduler import LRScheduler
 from torch import Tensor, autocast
@@ -76,90 +76,51 @@ def setup(rank: int, world_size: int, backend: str = "nccl"):
     )
 
 
-def retrieve_args(parser: ArgumentParser) -> Namespace:
+def check_args(cfg: DictConfig) -> None:
     """
-    Retrieve and parse the args; some args might have been passed in a JSON
-    config file.
-
-    Returns:
-        Argparse options.
-    """
-    args = parser.parse_args()
-
-    if args.config is not None:
-        if os.path.exists(args.config):
-            assert args.config.endswith(".json"), (
-                f"Config file should be a JSON file, but is a '{args.config}' "
-                "file."
-            )
-            with open(args.config, "r") as f:
-                config_args = json.load(f)  # type: dict
-
-            # List all registered arguments
-            registered_args = {action.dest for action in parser._actions}
-
-            # Check if all config keys are known to the parser
-            unknown_args = set(config_args) - registered_args
-
-            # Check for unknown arguments
-            if unknown_args:
-                raise ValueError(
-                    f"Unknown argument(s) in JSON config: {unknown_args}"
-                )
-
-            parser.set_defaults(**config_args)
-            args = parser.parse_args()
-        else:
-            raise ValueError(f"Config file '{args.config}' not found.")
-
-    check_args(args)
-
-    return args
-
-
-def check_args(args: Namespace) -> None:
-    """
-    Check provided arguments and print them to CLI.
+    Check provided config flags.
 
     Args:
-        args: Arguments provided by the user.
+        cfg: configuration from Hydra containing keys and values.
     """
 
     # create saving dir if non-existent
-    os.makedirs(args.saving_path, exist_ok=True)
+    if cfg.training.saving_path:
+        os.makedirs(cfg.training.saving_path, exist_ok=True)
 
-    assert args.compile_mode in [
+    assert cfg.training.compile_mode in [
         None,
         "default",
         "reduce-overhead",
         "max-autotune",
     ], (
-        f"``{args.compile_mode}`` is not a valid compile mode in "
+        f"``{cfg.training.compile_mode}`` is not a valid compile mode in "
         "``torch.compile()``."
     )
-    if args.pin_memory:
-        assert args.num_workers > 0, (
-            "With pinned memory, ``num_workers > 0`` should be chosen, cf. "
+    if cfg.training.pin_memory:
+        assert cfg.training.num_workers > 0, (
+            "With pinned memory, ``training.num_workers > 0`` should be "
+            "chosen, cf. "
             "https://stackoverflow.com/questions/55563376/pytorch-how"
             "-does-pin-memory-work-in-dataloader"
         )
-    assert 0 <= args.dropout_rate < 1, (
-        "``dropout_rate`` should be chosen between 0 (inclusive) and 1 "
-        f"(exclusive), but is {args.dropout_rate}."
+    assert 0 <= cfg.model.dropout_rate < 1, (
+        "``model.dropout_rate`` should be chosen between 0 (inclusive) and 1 "
+        f"(exclusive), but is {cfg.model.dropout_rate}."
     )
-    if args.train:
+    if cfg.training.train:
         assert (
-            args.num_steps > 0
-        ), "Number of epochs should be greater than 0 when training."
+            cfg.training.num_steps > 0
+        ), "Number of steps should be greater than 0 when training."
     else:
-        if args.num_steps > 0:
+        if cfg.training.num_steps > 0:
             logging.warning(
-                "`--train` flag not set, but `--num_steps > 0` is provided."
-                "Training will NOT be performed."
+                "'training.train' is false, but 'training.num_steps' > 0 is "
+                "set. Training will NOT be performed."
             )
-        assert args.loading_path is not None, (
-            "`--train` flag was not passed, so please provide a path to load "
-            "the model from."
+        assert cfg.model.loading_path is not None, (
+            "'training.train' is false, so please provide a "
+            "'model.loading_path' to load the model from."
         )
 
 

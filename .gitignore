@@ -34,3 +34,6 @@ wandb/
 meta.json
 
 uv.lock
+
+# hydra multirun output
+multirun

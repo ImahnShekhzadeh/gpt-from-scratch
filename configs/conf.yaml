@@ -1,0 +1,49 @@
+# Hydra configuration. Override any value from the CLI, e.g.
+#   uv run --no-project transformer/run.py training.batch_size=64 training.num_steps=2500
+# or run a sweep with `hydra.mode=MULTIRUN training.num_steps=100,1000`.
+
+dataset:
+  name: shakespeare  # 'shakespeare' or 'openweb'
+  train_split: 0.8
+  num_proc: null  # multiprocessing for the openweb dataset; null = off
+
+model:
+  loading_path: null  # checkpoint to load (generation / continued training)
+  num__decoder_layers: 6
+  embedding_dim: 512
+  num_heads: 8
+  dim_feedfwd: 2048
+  dropout_rate: 0.1
+  block_size: 512
+  vocab_size: 37000
+
+optim:
+  beta_1: 0.9  # ADAM(W) betas
+  beta_2: 0.999
+  eps: 1e-8  # ADAM(W) epsilon
+  max_norm: null  # max norm for gradient clipping; null = no clipping
+  warmup_steps: 4000  # warmup steps of the LR scheduler
+  lr_multiplier: 1.0  # factor multiplying the scheduler's learning rates
+
+training:
+  train: true  # if false, `model.loading_path` must be set (eval/generation only)
+  seed_number: 0
+  use_ddp: false  # distributed data parallel
+  use_amp: true  # automatic mixed precision
+  batch_size: 128
+  num_steps: 10000
+  pin_memory: true
+  num_workers: 4
+  compile_mode: "default"  # mode for `torch.compile`; null = no compilation
+  log_freq_loss: 100
+  saving_path: "outputs/3"  # checkpoints and logs are written here
+  wandb__api_key: null  # W&B API key; null = no W&B logging
+
+generation:
+  max_new_tokens: 10000
+  temperature: 1.0
+  top_k: 200
+
+hydra:
+  job:
+    chdir: false  # keep the cwd, so dataset files are read/written relative to it
