@@ -43,7 +43,3 @@ generation:
   max_new_tokens: 10000
   temperature: 1.0
   top_k: 200
-
-hydra:
-  job:
-    chdir: false  # keep the cwd, so dataset files are read/written relative to it
