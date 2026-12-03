@@ -328,8 +328,11 @@ def train_and_validate(
 
         # log train and val losses:
         if step % log_freq_loss == 0 and rank in [0, torch.device("cpu")]:
-            train_loss = np.mean(train_losses)
-            val_loss = np.mean(val_losses)
+            # plain Python floats (not numpy scalars), so that checkpoints
+            # contain only tensors and primitives and can be loaded with
+            # `torch.load(..., weights_only=True)`
+            train_loss = float(np.mean(train_losses))
+            val_loss = float(np.mean(val_losses))
             # reset losses:
             train_losses, val_losses = [], []
 
