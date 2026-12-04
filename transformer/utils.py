@@ -385,8 +385,8 @@ def train_and_validate(
                 val=f"{val_loss:.4f}",
             )
             logging.info(
-                f"step {step + 1}: lr={optimizer.param_groups[0]['lr']:.2e}, "
-                f"train={train_loss:.4f}, val={val_loss:.4f}"
+                f"step {step + 1}: train={train_loss:.4f}, val={val_loss:.4f}, "
+                f"lr={optimizer.param_groups[0]['lr']:.2e}"
             )
             # log to Weights & Biases
             if wandb_logging:
