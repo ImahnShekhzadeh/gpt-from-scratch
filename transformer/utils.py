@@ -18,6 +18,16 @@ import torch
 import wandb
 from omegaconf import DictConfig
 from prettytable import PrettyTable
+from rich.console import Console
+from rich.panel import Panel
+from rich.progress import (
+    BarColumn,
+    Progress,
+    SpinnerColumn,
+    TextColumn,
+    TimeElapsedColumn,
+    TimeRemainingColumn,
+)
 from scheduler import LRScheduler
 from torch import Tensor, autocast
 from torch import distributed as dist
@@ -264,6 +274,34 @@ def train_and_validate(
     # start timing:
     start_time = start_timer(device=rank)
 
+    console = Console()
+    show_progress = rank in [0, torch.device("cpu")]
+    if show_progress:
+        console.print(
+            Panel(
+                f"steps={num_steps}  batch={batch_size}  block={block_size}",
+                title="training run",
+                border_style="blue",
+            )
+        )
+    progress = Progress(
+        SpinnerColumn(),
+        TextColumn("[bold blue]training[/]"),
+        BarColumn(bar_width=30),
+        TextColumn("{task.completed}/{task.total}"),
+        TextColumn("[cyan]lr={task.fields[lr]}"),
+        TextColumn("[magenta]train={task.fields[train]}"),
+        TextColumn("[green]val={task.fields[val]}"),
+        TimeElapsedColumn(),
+        TimeRemainingColumn(),
+        console=console,
+        disable=not show_progress,
+    )
+    progress.start()
+    task_id = progress.add_task(
+        "training", total=num_steps, lr="-", train="-", val="-"
+    )
+
     for step in range(num_steps):
         model.train()
 
@@ -322,6 +360,8 @@ def train_and_validate(
                 )
             val_losses.append(val_loss.item())
 
+        progress.update(task_id, advance=1)
+
         # log train and val losses:
         if step % log_freq_loss == 0 and rank in [0, torch.device("cpu")]:
             # plain Python floats (not numpy scalars), so that checkpoints
@@ -335,6 +375,12 @@ def train_and_validate(
             logging.info(
                 f"step {step}: lr={optimizer.param_groups[0]['lr']:.2e}, "
                 f"train={train_loss:.4f}, val={val_loss:.4f}"
+            )
+            progress.update(
+                task_id,
+                lr=f"{optimizer.param_groups[0]['lr']:.2e}",
+                train=f"{train_loss:.4f}",
+                val=f"{val_loss:.4f}",
             )
             # log to Weights & Biases
             if wandb_logging:
@@ -356,6 +402,8 @@ def train_and_validate(
                     "step": step,
                 }
 
+    progress.update(task_id, completed=num_steps)
+    progress.stop()
     if rank in [0, torch.device("cpu")]:
         end_timer_and_log(
             start_time=start_time,

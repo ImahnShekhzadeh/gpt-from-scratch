@@ -27,6 +27,7 @@ dependencies = [
     "torch~=2.15",
     "evaluate~=0.4",
     "tiktoken~=0.6",
+    "rich~=15.0",
     "hydra-core==1.3.*",
 ]
 
