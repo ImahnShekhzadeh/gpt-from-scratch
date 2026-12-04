@@ -167,7 +167,7 @@ def save_openweb(train_split: int, num_proc: Optional[int] = None) -> None:
         array.flush()
 
 
-@hydra.main(version_base="1.3", config_path="../configs", config_name="conf")
+@hydra.main(version_base="1.3", config_path="../configs", config_name="config")
 def main(cfg: DictConfig) -> None:
     """
     Save the chosen dataset (and some meta data for the Shakespeare dataset)

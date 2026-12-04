@@ -13,7 +13,7 @@ docker build -f Dockerfile -t transformers:1.0.0 .
 ```
 The `docker run` commands below run the container as your host user (`--user $(id -u):$(id -g)`), so that files written to the mounted directory (datasets, checkpoints, `meta.json`) are owned by you and not by root.
 
-Configuration is done with [Hydra](https://hydra.cc/): all settings live in [`configs/conf.yaml`](configs/conf.yaml), grouped into `dataset`, `model`, `optim`, `training` and `generation`. Any value can be overridden from the command line with `group.key=value`, e.g. `training.batch_size=64 training.num_steps=2500`. To check all available config keys, look at `configs/conf.yaml`. For a hyperparameter sweep, add `hydra.mode=MULTIRUN` and comma-separated values, e.g. `hydra.mode=MULTIRUN training.num_steps=100,1000`.
+Configuration is done with [Hydra](https://hydra.cc/): all settings live in [`configs/config.yaml`](configs/config.yaml), grouped into `dataset`, `model`, `optim`, `training` and `generation`. Any value can be overridden from the command line with `group.key=value`, e.g. `training.batch_size=64 training.num_steps=2500`. To check all available config keys, look at `configs/config.yaml`. For a hyperparameter sweep, add `hydra.mode=MULTIRUN` and comma-separated values, e.g. `hydra.mode=MULTIRUN training.num_steps=100,1000`.
 
 ### Shakespeare
 To run the preprocessing for the Shakespeare dataset, run
@@ -44,7 +44,7 @@ In order to generate text from a pre-trained model, run
 docker run --shm-size 512m --rm --user $(id -u):$(id -g) -v $(pwd):/app --gpus all -it transformers:1.0.0 uv run --no-project /app/transformer/run.py training.train=false model.loading_path=<loading_path>
 ```
 
-In the original [Attention is All You Need](http://arxiv.org/abs/1706.03762) paper, the model is reported to have about `65`M parameters, the implemented transformer in this repo - with the options provided in `configs/conf.yaml` - has about `63`M params.
+In the original [Attention is All You Need](http://arxiv.org/abs/1706.03762) paper, the model is reported to have about `65`M parameters, the implemented transformer in this repo - with the options provided in `configs/config.yaml` - has about `63`M params.
 
 ### W&B
 If you want to log some metrics to [Weights & Biases](https://wandb.ai/), append `training.wandb__api_key=<api_key>` to the `uv run` command (e.g. `training.wandb__api_key=2fru...`).

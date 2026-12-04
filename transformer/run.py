@@ -1,7 +1,7 @@
 """
 Run transformer.
 
-Configuration is done with Hydra: all settings live in `configs/conf.yaml`
+Configuration is done with Hydra: all settings live in `configs/config.yaml`
 and can be overridden from the CLI, e.g.
 `uv run --no-project transformer/run.py training.batch_size=64`.
 """
@@ -190,7 +190,7 @@ def run(
         )
 
 
-@hydra.main(version_base="1.3", config_path="../configs", config_name="conf")
+@hydra.main(version_base="1.3", config_path="../configs", config_name="config")
 def main(cfg: DictConfig) -> None:
     """
     Entry point: check the config, set up logging, and (optionally) spawn one
