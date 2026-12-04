@@ -25,6 +25,7 @@ from torch import nn
 from torch.cuda.amp import GradScaler
 from torch.nn.utils import clip_grad_norm_
 from torch.utils.data import DataLoader, DistributedSampler, IterableDataset
+from tqdm import tqdm
 
 from architecture.attention import get_subsequent_mask
 from data import decode, encode
@@ -264,7 +265,16 @@ def train_and_validate(
     # start timing:
     start_time = start_timer(device=rank)
 
-    for step in range(num_steps):
+    # progress bar (only on the main process in a DDP setup)
+    show_progress = rank in [0, torch.device("cpu")]
+    pbar = tqdm(
+        range(num_steps),
+        desc="training",
+        unit="step",
+        disable=not show_progress,
+    )
+
+    for step in pbar:
         model.train()
 
         X, Y = get_batch(
@@ -336,6 +346,11 @@ def train_and_validate(
                 f"step {step}: train loss: {train_loss:.4f}, val loss: "
                 f"{val_loss:.4f}, lr: {optimizer.param_groups[0]['lr']}"
             )
+            pbar.set_postfix(
+                train=f"{train_loss:.4f}",
+                val=f"{val_loss:.4f}",
+                lr=f"{optimizer.param_groups[0]['lr']:.2e}",
+            )
             # log to Weights & Biases
             if wandb_logging:
                 wandb.log(
@@ -355,6 +370,8 @@ def train_and_validate(
                     "val_loss": val_loss,
                     "step": step,
                 }
+
+    pbar.close()
 
     if rank in [0, torch.device("cpu")]:
         end_timer_and_log(
