@@ -205,9 +205,6 @@ def main(cfg: DictConfig) -> None:
     # logger); checkpoints are saved there as well
     output_dir = HydraConfig.get().runtime.output_dir
 
-    logging.info(f"Config:\n{OmegaConf.to_yaml(cfg)}")
-    logging.info(f"Output dir: {output_dir}")
-
     # define world size (number of GPUs)
     world_size = torch.cuda.device_count()
 
