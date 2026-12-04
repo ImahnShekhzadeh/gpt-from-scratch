@@ -7,12 +7,12 @@ and can be overridden from the CLI, e.g.
 """
 import logging
 import os
-import sys
 from datetime import datetime as dt
 
 import hydra
 import torch
 import wandb
+from hydra.core.hydra_config import HydraConfig
 from omegaconf import DictConfig, OmegaConf
 from scheduler import LRScheduler
 from torch import multiprocessing as mp
@@ -33,7 +33,12 @@ from utils import (
 from architecture.models import Transformer
 
 
-def run(rank: int | torch.device, world_size: int, cfg: DictConfig) -> None:
+def run(
+    rank: int | torch.device,
+    world_size: int,
+    cfg: DictConfig,
+    output_dir: str,
+) -> None:
     """
     Main function.
 
@@ -41,6 +46,8 @@ def run(rank: int | torch.device, world_size: int, cfg: DictConfig) -> None:
         rank: rank of the current process
         world_size: number of processes
         cfg: configuration from Hydra containing keys and values
+        output_dir: Hydra's per-run output directory (checkpoints are saved
+            there, next to `run.log`)
     """
 
     if cfg.training.seed_number is not None:
@@ -149,7 +156,7 @@ def run(rank: int | torch.device, world_size: int, cfg: DictConfig) -> None:
             save_checkpoint(
                 state=checkpoint,
                 filename=os.path.join(
-                    cfg.training.saving_path,
+                    output_dir,
                     f"cp_{dt.now().strftime('%dp%mp%Y_%Hp%M')}.pt",
                 ),
             )
@@ -194,23 +201,20 @@ def main(cfg: DictConfig) -> None:
     """
     check_options(cfg)
 
-    # Setup basic configuration for logging
+    # Hydra's per-run output dir (contains `run.log`, which captures the root
+    # logger); checkpoints are saved there as well
+    output_dir = HydraConfig.get().runtime.output_dir
+
+    # Setup basic configuration for logging (to stderr; Hydra's job log file
+    # `run.log` in `output_dir` captures the same records)
     log_level = logging.INFO
     logging.basicConfig(
-        filename=os.path.join(
-            cfg.training.saving_path,
-            f"run_{dt.now().strftime('%dp%mp%Y_%Hp%M')}.log",
-        ),
         level=log_level,
         format="%(asctime)s - %(levelname)s - %(message)s",
     )
 
-    # Create `StreamHandler` for stdout and add it to root logger
-    console_handler = logging.StreamHandler(sys.stdout)
-    console_handler.setLevel(log_level)
-    logging.getLogger().addHandler(console_handler)
-
     logging.info(f"Config:\n{OmegaConf.to_yaml(cfg)}")
+    logging.info(f"Output dir: {output_dir}")
 
     # define world size (number of GPUs)
     world_size = torch.cuda.device_count()
@@ -224,13 +228,14 @@ def main(cfg: DictConfig) -> None:
         # DistributedDataParallel, we need to divide the batch size
         # ourselves based on the total number of GPUs of the current node.
         cfg.training.batch_size = int(cfg.training.batch_size / world_size)
-        mp.spawn(run, args=(world_size, cfg), nprocs=world_size)
+        mp.spawn(run, args=(world_size, cfg, output_dir), nprocs=world_size)
     else:
         cfg.training.use_ddp = False
         run(
             rank=0 if world_size >= 1 else torch.device("cpu"),
             world_size=1,
             cfg=cfg,
+            output_dir=output_dir,
         )
 
 

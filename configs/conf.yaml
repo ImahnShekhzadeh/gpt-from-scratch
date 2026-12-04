@@ -32,7 +32,6 @@ training:
   num_workers: 4
   compile_mode: "default"  # mode for `torch.compile`; null = no compilation
   log_freq_loss: 100
-  saving_path: "outputs/3"  # checkpoints and logs are written here
   wandb__api_key: null  # W&B API key; null = no W&B logging
 
 generation:

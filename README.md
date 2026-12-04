@@ -26,7 +26,7 @@ Then to run the training,
 ```
 docker run --shm-size 512m --rm --user $(id -u):$(id -g) -v $(pwd):/app --gpus all -it transformers:1.0.0 uv run --no-project /app/transformer/run.py
 ```
-You can also change the saving path via `training.saving_path=...`.
+Checkpoints and the log file (`run.log`) are written to Hydra's per-run output dir `outputs/<date>/<time>/`; load a checkpoint from there via `model.loading_path=outputs/<date>/<time>/cp_....pt`.
 
 ### OpenWebText
 To run the preprocessing for the OpenWebText dataset, run

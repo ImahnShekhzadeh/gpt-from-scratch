@@ -84,10 +84,6 @@ def check_options(cfg: DictConfig) -> None:
         cfg: configuration from Hydra containing keys and values.
     """
 
-    # create saving dir if non-existent
-    if cfg.training.saving_path:
-        os.makedirs(cfg.training.saving_path, exist_ok=True)
-
     assert cfg.training.compile_mode in [
         None,
         "default",
