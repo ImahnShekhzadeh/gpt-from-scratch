@@ -205,13 +205,9 @@ def main(cfg: DictConfig) -> None:
     # logger); checkpoints are saved there as well
     output_dir = HydraConfig.get().runtime.output_dir
 
-    # Setup basic configuration for logging (to stderr; Hydra's job log file
-    # `run.log` in `output_dir` captures the same records)
-    log_level = logging.INFO
-    logging.basicConfig(
-        level=log_level,
-        format="%(asctime)s - %(levelname)s - %(message)s",
-    )
+    # No manual logging setup needed: Hydra's default job logging already
+    # attaches console + file handlers to the root logger, writing to
+    # `run.log` in `output_dir` (see hydra/job_logging/default.yaml)
 
     logging.info(f"Config:\n{OmegaConf.to_yaml(cfg)}")
     logging.info(f"Output dir: {output_dir}")
