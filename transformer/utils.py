@@ -287,7 +287,7 @@ def train_and_validate(
     progress = Progress(
         SpinnerColumn(),
         TextColumn("[bold blue]training[/]"),
-        BarColumn(bar_width=30),
+        BarColumn(bar_width=30, complete_style="red", finished_style="red"),
         TextColumn("{task.completed}/{task.total}"),
         TextColumn("[cyan]lr={task.fields[lr]}"),
         TextColumn("[magenta]train={task.fields[train]}"),
@@ -363,7 +363,10 @@ def train_and_validate(
         progress.update(task_id, advance=1)
 
         # log train and val losses:
-        if step % log_freq_loss == 0 and rank in [0, torch.device("cpu")]:
+        if (step + 1) % log_freq_loss == 0 and rank in [
+            0,
+            torch.device("cpu"),
+        ]:
             # plain Python floats (not numpy scalars), so that checkpoints
             # contain only tensors and primitives and can be loaded with
             # `torch.load(..., weights_only=True)`
@@ -373,7 +376,7 @@ def train_and_validate(
             train_losses, val_losses = [], []
 
             logging.info(
-                f"step {step}: lr={optimizer.param_groups[0]['lr']:.2e}, "
+                f"step {step + 1}: lr={optimizer.param_groups[0]['lr']:.2e}, "
                 f"train={train_loss:.4f}, val={val_loss:.4f}"
             )
             progress.update(
@@ -388,9 +391,9 @@ def train_and_validate(
                     {
                         "train_loss": train_loss,
                         "val_loss": val_loss,
-                        "step": step,
+                        "step": step + 1,
                     },
-                    step=step,
+                    step=step + 1,
                 )
 
             if val_loss < min_val_loss:
@@ -399,7 +402,7 @@ def train_and_validate(
                     "state_dict": deepcopy(model.state_dict()),
                     "optimizer": deepcopy(optimizer.state_dict()),
                     "val_loss": val_loss,
-                    "step": step,
+                    "step": step + 1,
                 }
 
     progress.update(task_id, completed=num_steps)
