@@ -376,10 +376,11 @@ def train_and_validate(
             train_losses, val_losses = [], []
 
             # repaint before logging, so the bar frame next to the log line
-            # already shows this step's metrics:
+            # already shows this step's metrics; on the final step, skip the
+            # repaint - progress.stop() below paints the final frame once:
             progress.update(
                 task_id,
-                refresh=True,
+                refresh=step + 1 < num_steps,
                 lr=f"{optimizer.param_groups[0]['lr']:.2e}",
                 train=f"{train_loss:.4f}",
                 val=f"{val_loss:.4f}",
