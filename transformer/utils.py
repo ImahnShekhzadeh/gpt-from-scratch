@@ -289,9 +289,6 @@ def train_and_validate(
         TextColumn("[bold blue]training[/]"),
         BarColumn(bar_width=30, complete_style="red", finished_style="red"),
         TextColumn("{task.completed}/{task.total}"),
-        TextColumn("[magenta]train={task.fields[train]}"),
-        TextColumn("[green]val={task.fields[val]}"),
-        TextColumn("[cyan]lr={task.fields[lr]}"),
         TimeElapsedColumn(),
         TimeRemainingColumn(),
         console=console,
@@ -307,9 +304,7 @@ def train_and_validate(
             handler, logging.FileHandler
         ):
             handler.setStream(sys.stderr)
-    task_id = progress.add_task(
-        "training", total=num_steps, lr="-", train="-", val="-"
-    )
+    task_id = progress.add_task("training", total=num_steps)
 
     for step in range(num_steps):
         model.train()
@@ -384,14 +379,8 @@ def train_and_validate(
             # reset losses:
             train_losses, val_losses = [], []
 
-            # repaint in place so the bar shows this step's metrics:
-            progress.update(
-                task_id,
-                refresh=True,
-                lr=f"{optimizer.param_groups[0]['lr']:.2e}",
-                train=f"{train_loss:.4f}",
-                val=f"{val_loss:.4f}",
-            )
+            # repaint the bar in place at each log step:
+            progress.update(task_id, refresh=True)
             logging.info(
                 f"step {step + 1}: train={train_loss:.4f}, val={val_loss:.4f}, "
                 f"lr={optimizer.param_groups[0]['lr']:.2e}"
