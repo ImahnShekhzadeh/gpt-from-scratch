@@ -297,7 +297,16 @@ def train_and_validate(
         console=console,
         disable=not show_progress,
     )
+    original_stderr = sys.stderr
     progress.start()
+    # the live display redirects sys.stderr through the console (so output is
+    # printed above the bar); re-bind the existing log handlers, which were
+    # created before the redirect and still point at the original sys.stderr:
+    for handler in logging.getLogger().handlers:
+        if isinstance(handler, logging.StreamHandler) and not isinstance(
+            handler, logging.FileHandler
+        ):
+            handler.setStream(sys.stderr)
     task_id = progress.add_task(
         "training", total=num_steps, lr="-", train="-", val="-"
     )
@@ -375,10 +384,10 @@ def train_and_validate(
             # reset losses:
             train_losses, val_losses = [], []
 
-            # update the bar's metric fields without forcing a repaint, so
-            # no new bar frame is displayed at each log step:
+            # repaint in place so the bar shows this step's metrics:
             progress.update(
                 task_id,
+                refresh=True,
                 lr=f"{optimizer.param_groups[0]['lr']:.2e}",
                 train=f"{train_loss:.4f}",
                 val=f"{val_loss:.4f}",
@@ -409,6 +418,11 @@ def train_and_validate(
 
     progress.update(task_id, completed=num_steps)
     progress.stop()
+    for handler in logging.getLogger().handlers:
+        if isinstance(handler, logging.StreamHandler) and not isinstance(
+            handler, logging.FileHandler
+        ):
+            handler.setStream(original_stderr)
     if rank in [0, torch.device("cpu")]:
         end_timer_and_log(
             start_time=start_time,
