@@ -375,15 +375,18 @@ def train_and_validate(
             # reset losses:
             train_losses, val_losses = [], []
 
-            logging.info(
-                f"step {step + 1}: lr={optimizer.param_groups[0]['lr']:.2e}, "
-                f"train={train_loss:.4f}, val={val_loss:.4f}"
-            )
+            # repaint before logging, so the bar frame next to the log line
+            # already shows this step's metrics:
             progress.update(
                 task_id,
+                refresh=True,
                 lr=f"{optimizer.param_groups[0]['lr']:.2e}",
                 train=f"{train_loss:.4f}",
                 val=f"{val_loss:.4f}",
+            )
+            logging.info(
+                f"step {step + 1}: lr={optimizer.param_groups[0]['lr']:.2e}, "
+                f"train={train_loss:.4f}, val={val_loss:.4f}"
             )
             # log to Weights & Biases
             if wandb_logging:
