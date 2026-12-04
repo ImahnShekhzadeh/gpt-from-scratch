@@ -157,7 +157,7 @@ def run(
                 state=checkpoint,
                 filename=os.path.join(
                     output_dir,
-                    f"cp_{dt.now().strftime('%dp%mp%Y_%Hp%M')}.pt",
+                    "cp.pt",
                 ),
             )
 
