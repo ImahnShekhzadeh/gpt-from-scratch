@@ -419,12 +419,19 @@ def train_and_validate(
 
             # repaint the bar in place at each log step:
             progress.update(task_id, refresh=True)
-            # green only on a new best (min) val loss, else red; the first
-            # logged value has no baseline and stays uncolored:
-            if min_val_loss == float("inf"):
+            # green on a meaningfully new best (min) val loss, red if
+            # meaningfully worse, neutral if (nearly) unchanged; the first
+            # logged value has no baseline -> neutral:
+            tol = 1e-4
+            if (
+                min_val_loss == float("inf")
+                or abs(val_loss - min_val_loss) <= tol
+            ):
                 log_color = None
+            elif val_loss < min_val_loss:
+                log_color = "green"
             else:
-                log_color = "green" if val_loss < min_val_loss else "red"
+                log_color = "red"
             logging.info(
                 f"step {step + 1}: train={train_loss:.4f}, val={val_loss:.4f}, "
                 f"lr={optimizer.param_groups[0]['lr']:.2e}",
