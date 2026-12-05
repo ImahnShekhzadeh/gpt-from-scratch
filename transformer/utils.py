@@ -442,6 +442,7 @@ def train_and_validate(
 
         # log train and val losses:
         if (step + 1) % log_freq_loss == 0:
+            stop_now = False
             if rank in [0, torch.device("cpu")]:
                 # plain Python floats (not numpy scalars), so that checkpoints
                 # contain only tensors and primitives and can be loaded with
@@ -502,15 +503,15 @@ def train_and_validate(
             if early_stopping_steps is not None and dist.is_initialized():
                 stop_now = broadcast_stop_flag(stop_now=stop_now, rank=rank)
 
-            if stop_now and rank in [0, torch.device("cpu")]:
-                logging.info(
-                    f"Early stopping at step {step + 1}: the mean val loss "
-                    f"has not improved over the best val loss "
-                    f"({min_val_loss:.4f}) for the last "
-                    f"{steps_since_improvement} steps "
-                    f"(early_stopping_steps={early_stopping_steps})."
-                )
             if stop_now:
+                if rank in [0, torch.device("cpu")]:
+                    logging.info(
+                        f"Early stopping at step {step + 1}: the mean val loss "
+                        f"has not improved over the best val loss "
+                        f"({min_val_loss:.4f}) for the last "
+                        f"{steps_since_improvement} steps "
+                        f"(early_stopping_steps={early_stopping_steps})."
+                    )
                 break
 
     if not stop_now:
