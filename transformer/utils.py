@@ -333,7 +333,7 @@ def train_and_validate(
     train_losses, val_losses = [], []
     min_val_loss = float("inf")
     steps_since_improvement = 0
-    stop_training = False
+    stop_now = False
 
     # for automatic mixed precision (AMP):
     scaler = GradScaler(enabled=use_amp)
@@ -504,7 +504,6 @@ def train_and_validate(
                 stop_now = broadcast_stop_flag(stop_now=stop_now, rank=rank)
 
             if stop_now:
-                stop_training = True
                 if rank in [0, torch.device("cpu")]:
                     logging.info(
                         f"Early stopping at step {step + 1}: the mean val loss "
@@ -515,7 +514,7 @@ def train_and_validate(
                     )
                 break
 
-    if not stop_training:
+    if not stop_now:
         progress.update(task_id, completed=num_steps)
     progress.stop()
     if rank in [0, torch.device("cpu")]:
