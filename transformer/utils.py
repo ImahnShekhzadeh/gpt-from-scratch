@@ -150,8 +150,10 @@ def check_options(cfg: DictConfig) -> None:
         assert (
             cfg.training.num_steps > 0
         ), "Number of steps should be greater than 0 when training."
-        if cfg.training.early_stopping_steps is not None:
-            assert cfg.training.early_stopping_steps > 0, (
+        if cfg.training.early_stopping_steps is not None and (
+            cfg.training.early_stopping_steps <= 0
+        ):
+            raise ValueError(
                 "'training.early_stopping_steps' must be a positive integer "
                 f"or null, but is {cfg.training.early_stopping_steps}."
             )
