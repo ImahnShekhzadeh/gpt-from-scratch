@@ -442,7 +442,6 @@ def train_and_validate(
 
         # log train and val losses:
         if (step + 1) % log_freq_loss == 0:
-            stop_now = False
             if rank in [0, torch.device("cpu")]:
                 # plain Python floats (not numpy scalars), so that checkpoints
                 # contain only tensors and primitives and can be loaded with
