@@ -3,6 +3,7 @@ import gc
 import json
 import logging
 import os
+import re
 import shutil
 import urllib
 from copy import deepcopy
@@ -101,15 +102,17 @@ def use_compact_log_format() -> None:
 
 
 class _StepLogRichHandler(RichHandler):
-    """RichHandler that colors the whole message via the record's `log_color`
-    attribute (e.g. green/red for improved/worsened val loss), leaving the
-    plain-text `run.log` untouched."""
+    """RichHandler that colors only the `val=...` token of the message via the
+    record's `log_color` attribute (green/red for improved/worsened val loss),
+    leaving the rest of the line and the plain-text `run.log` untouched."""
 
     def render_message(self, record: logging.LogRecord, message: str) -> Text:
         text = super().render_message(record, message)
         color = getattr(record, "log_color", None)
         if color is not None:
-            text.stylize(color)
+            match = re.search(r"val=[0-9.eE+-]+", text.plain)
+            if match:
+                text.stylize(color, match.start(), match.end())
         return text
 
 
