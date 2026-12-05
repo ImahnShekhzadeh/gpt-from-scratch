@@ -30,7 +30,6 @@ from rich.progress import (
     TimeRemainingColumn,
 )
 from rich.text import Text
-from scheduler import LRScheduler
 from torch import Tensor, autocast
 from torch import distributed as dist
 from torch import nn
@@ -260,7 +259,7 @@ def train_and_validate(
     block_size: int,
     rank: int | torch.device,
     use_amp: bool,
-    lr_scheduler: Optional[LRScheduler] = None,
+    lr_scheduler: Optional[torch.optim.LRScheduler] = None,
     log_freq_loss: int = 100,
     max_norm: Optional[float] = None,
     wandb_logging: bool = False,
@@ -309,8 +308,7 @@ def train_and_validate(
     if show_progress:
         console.print(
             Panel(
-                f"steps={num_steps}  batch={batch_size}  block={block_size}  "
-                f"warmup={lr_scheduler.warmup_steps if lr_scheduler is not None else 0}",
+                f"steps={num_steps}  batch={batch_size}  block={block_size}",
                 title="training run",
                 border_style="blue",
             )
@@ -356,8 +354,6 @@ def train_and_validate(
         mask = get_subsequent_mask(size=X.shape[1], rank=rank)
 
         optimizer.zero_grad()
-        if lr_scheduler is not None:
-            lr_scheduler.step()
 
         with autocast(
             device_type=X.device.type,
@@ -376,6 +372,8 @@ def train_and_validate(
                 clip_grad_norm_(param_group["params"], max_norm=max_norm)
         scaler.step(optimizer)
         scaler.update()
+        if lr_scheduler is not None:
+            lr_scheduler.step()
 
         train_losses.append(loss.item())
 
