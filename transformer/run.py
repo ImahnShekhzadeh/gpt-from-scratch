@@ -16,8 +16,8 @@ from hydra.core.hydra_config import HydraConfig
 from omegaconf import DictConfig, OmegaConf
 from torch import multiprocessing as mp
 from torch import nn, optim
-from torch.optim import lr_scheduler
 from torch.nn.parallel import DistributedDataParallel as DDP
+from torch.optim import lr_scheduler
 from utils import (
     check_options,
     cleanup,
@@ -168,6 +168,7 @@ def run(
             log_freq_loss=cfg.training.log_freq_loss,
             max_norm=cfg.optim.max_norm,
             wandb_logging=wandb_logging,
+            early_stopping_steps=cfg.training.early_stopping_steps,
         )
 
         if rank in [0, torch.device("cpu")]:

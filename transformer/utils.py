@@ -150,6 +150,11 @@ def check_options(cfg: DictConfig) -> None:
         assert (
             cfg.training.num_steps > 0
         ), "Number of steps should be greater than 0 when training."
+        if cfg.training.early_stopping_steps is not None:
+            assert cfg.training.early_stopping_steps > 0, (
+                "'training.early_stopping_steps' must be a positive integer "
+                f"or null, but is {cfg.training.early_stopping_steps}."
+            )
     else:
         if cfg.training.num_steps > 0:
             logging.warning(
@@ -266,6 +271,7 @@ def train_and_validate(
     log_freq_loss: int = 100,
     max_norm: Optional[float] = None,
     wandb_logging: bool = False,
+    early_stopping_steps: Optional[int] = None,
 ) -> Dict[torch.Tensor, torch.Tensor]:
     """
     Train and validate the model.
@@ -288,6 +294,9 @@ def train_and_validate(
         world_size: Number of processes participating in the job. Used to get
             the number of iterations correctly in a DDP setup.
         wandb_logging: API key for Weights & Biases.
+        early_stopping_steps: Stop training if the mean val loss has not
+            improved over the best (min) val loss within this many steps;
+            None disables early stopping.
 
     Returns:
         checkpoint: Checkpoint of the model.
@@ -299,6 +308,8 @@ def train_and_validate(
     # auxiliary variables:
     train_losses, val_losses = [], []
     min_val_loss = float("inf")
+    steps_since_improvement = 0
+    stop_training = False
 
     # for automatic mixed precision (AMP):
     scaler = GradScaler(enabled=use_amp)
@@ -406,59 +417,79 @@ def train_and_validate(
         progress.update(task_id, advance=1)
 
         # log train and val losses:
-        if (step + 1) % log_freq_loss == 0 and rank in [
-            0,
-            torch.device("cpu"),
-        ]:
+        if (step + 1) % log_freq_loss == 0:
             # plain Python floats (not numpy scalars), so that checkpoints
             # contain only tensors and primitives and can be loaded with
-            # `torch.load(..., weights_only=True)`
+            # `torch.load(..., weights_only=True)`; computed on all ranks so
+            # that the early-stopping decision is consistent in DDP:
             train_loss = float(np.mean(train_losses))
             val_loss = float(np.mean(val_losses))
             # reset losses:
             train_losses, val_losses = [], []
 
-            # repaint the bar in place at each log step:
-            progress.update(task_id, refresh=True)
-            # green on a meaningfully new best (min) val loss, red if
-            # meaningfully worse, neutral if (nearly) unchanged; the first
-            # logged value has no baseline -> neutral:
-            tol = 1e-4
-            if (
-                min_val_loss == float("inf")
-                or abs(val_loss - min_val_loss) <= tol
-            ):
-                log_color = None
-            elif val_loss < min_val_loss:
-                log_color = "green"
-            else:
-                log_color = "red"
-            logging.info(
-                f"step {step + 1}: train={train_loss:.4f}, val={val_loss:.4f}, "
-                f"lr={optimizer.param_groups[0]['lr']:.2e}",
-                extra={"log_color": log_color},
-            )
-            # log to Weights & Biases
-            if wandb_logging:
-                wandb.log(
-                    {
-                        "train_loss": train_loss,
-                        "val_loss": val_loss,
-                        "step": step + 1,
-                    },
-                    step=step + 1,
+            if rank in [0, torch.device("cpu")]:
+                # repaint the bar in place at each log step:
+                progress.update(task_id, refresh=True)
+                # green on a meaningfully new best (min) val loss, red if
+                # meaningfully worse, neutral if (nearly) unchanged; the first
+                # logged value has no baseline -> neutral:
+                tol = 1e-4
+                if (
+                    min_val_loss == float("inf")
+                    or abs(val_loss - min_val_loss) <= tol
+                ):
+                    log_color = None
+                elif val_loss < min_val_loss:
+                    log_color = "green"
+                else:
+                    log_color = "red"
+                logging.info(
+                    f"step {step + 1}: train={train_loss:.4f}, val={val_loss:.4f}, "
+                    f"lr={optimizer.param_groups[0]['lr']:.2e}",
+                    extra={"log_color": log_color},
                 )
+                # log to Weights & Biases
+                if wandb_logging:
+                    wandb.log(
+                        {
+                            "train_loss": train_loss,
+                            "val_loss": val_loss,
+                            "step": step + 1,
+                        },
+                        step=step + 1,
+                    )
 
+            # early stopping bookkeeping (on all ranks, so DDP ranks agree):
             if val_loss < min_val_loss:
                 min_val_loss = val_loss
-                checkpoint = {
-                    "state_dict": deepcopy(model.state_dict()),
-                    "optimizer": deepcopy(optimizer.state_dict()),
-                    "val_loss": val_loss,
-                    "step": step + 1,
-                }
+                steps_since_improvement = 0
+                if rank in [0, torch.device("cpu")]:
+                    checkpoint = {
+                        "state_dict": deepcopy(model.state_dict()),
+                        "optimizer": deepcopy(optimizer.state_dict()),
+                        "val_loss": val_loss,
+                        "step": step + 1,
+                    }
+            else:
+                steps_since_improvement += log_freq_loss
 
-    progress.update(task_id, completed=num_steps)
+            if (
+                early_stopping_steps is not None
+                and steps_since_improvement >= early_stopping_steps
+            ):
+                stop_training = True
+                if rank in [0, torch.device("cpu")]:
+                    logging.info(
+                        f"Early stopping at step {step + 1}: the mean val loss "
+                        f"has not improved over the best val loss "
+                        f"({min_val_loss:.4f}) for the last "
+                        f"{steps_since_improvement} steps "
+                        f"(early_stopping_steps={early_stopping_steps})."
+                    )
+                break
+
+    if not stop_training:
+        progress.update(task_id, completed=num_steps)
     progress.stop()
     if rank in [0, torch.device("cpu")]:
         end_timer_and_log(
