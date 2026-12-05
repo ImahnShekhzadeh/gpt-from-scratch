@@ -97,9 +97,7 @@ def run(
 
     # compile model if specified
     if cfg.training.compile_mode is not None:
-        logging.info(
-            f"\nCompiling model in ``{cfg.training.compile_mode}`` mode...\n"
-        )
+        logging.info(f"Compiling model in {cfg.training.compile_mode} mode...")
         model = torch.compile(
             model, mode=cfg.training.compile_mode, fullgraph=False
         )
@@ -223,7 +221,7 @@ def main(cfg: DictConfig) -> None:
 
     if torch.cuda.is_available():
         list_gpus = [torch.cuda.get_device_name(i) for i in range(world_size)]
-        logging.info(f"\nGPU(s): {list_gpus}\n")
+        logging.info(f"GPU(s): {list_gpus}\n")
 
     if cfg.training.use_ddp and world_size > 1:
         # When using a single GPU per process and per

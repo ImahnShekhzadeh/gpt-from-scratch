@@ -463,7 +463,6 @@ def train_and_validate(
         end_timer_and_log(
             start_time=start_time,
             device=rank,
-            local_msg=f"Training {num_steps} steps",
         )
 
     return checkpoint
@@ -497,9 +496,7 @@ def start_timer(device: torch.device | int) -> float:
     return perf_counter()
 
 
-def end_timer_and_log(
-    start_time: float, device: torch.device | int, local_msg: str = ""
-) -> float:
+def end_timer_and_log(start_time: float, device: torch.device | int) -> float:
     """
     End the timer and print the time it took to execute the code as well as the
     maximum memory used by tensors.
@@ -526,14 +523,13 @@ def end_timer_and_log(
 
     time_diff = perf_counter() - start_time
 
-    msg = f"{local_msg}\n\tTotal execution time = {time_diff:.3f} [sec]"
+    logging.info(f"Total execution time = {time_diff:.3f} [sec]")
     if device.type == "cuda":
-        msg += (
-            f"\n\tMax memory used by tensors = "
+        logging.info(
+            f"Max memory used by tensors = "
             f"{torch.cuda.max_memory_allocated(device=device) / 1024**2:.3f} "
             "[MB]"
         )
-    logging.info(msg)
 
     return time_diff
 
@@ -578,7 +574,7 @@ def save_checkpoint(state: Dict, filename: str = "my_checkpoint.pt") -> None:
         state: State of model and optimizer in a dictionary.
         filename: The name of the checkpoint.
     """
-    log_msg = f"\n=> Saving checkpoint '{filename}' "
+    log_msg = f"=> Saving checkpoint '{filename}' "
     if "val_loss" in state.keys():
         log_msg += (
             f"corresponding to a validation loss of {state['val_loss']:.4f} "
