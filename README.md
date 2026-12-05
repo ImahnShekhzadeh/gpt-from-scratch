@@ -18,28 +18,63 @@ Configuration is done with [Hydra](https://hydra.cc/): all settings live in [`co
 ### Shakespeare
 To run the preprocessing for the Shakespeare dataset, run
 ```
-docker run --shm-size 512m --rm --user $(id -u):$(id -g) -v $(pwd):/app --gpus all -it transformers:1.0.0 uv run --no-project /app/transformer/data.py dataset.name=shakespeare dataset.train_split=0.8
+docker run \
+    --shm-size 512m \
+    --rm \
+    --user $(id -u):$(id -g) \
+    -v $(pwd):/app \
+    --gpus all \
+    -it transformers:1.0.0 \
+    uv run --no-project /app/transformer/data.py dataset.name=shakespeare dataset.train_split=0.8
 ```
 This saves two tensor files and one `.json` file containing the metadata. Note that for the Shakespeare dataset, a character-level tokenization is chosen, i.e. one token is one character.
 
 Then to run the training,
 ```
-docker run --shm-size 512m --rm --user $(id -u):$(id -g) -v $(pwd):/app --gpus all -it transformers:1.0.0 uv run --no-project /app/transformer/run.py
+docker run \
+    --shm-size 512m \
+    --rm \
+    --user $(id -u):$(id -g) \
+    -v $(pwd):/app \
+    --gpus all \
+    -it transformers:1.0.0 \
+    uv run --no-project /app/transformer/run.py
 ```
 Checkpoints and the log file (`run.log`) are written to Hydra's per-run output dir `outputs/<date>/<time>/`; load a checkpoint from there via `model.loading_path=outputs/<date>/<time>/cp_....pt`.
 
 ### OpenWebText
 To run the preprocessing for the OpenWebText dataset, run
 ```
-docker run --shm-size 512m --rm --user $(id -u):$(id -g) -v $(pwd):/app --gpus all -it transformers:1.0.0 uv run --no-project /app/transformer/data.py dataset.name=openweb dataset.train_split=0.9 dataset.num_proc=4
+docker run \
+    --shm-size 512m \
+    --rm \
+    --user $(id -u):$(id -g) \
+    -v $(pwd):/app \
+    --gpus all \
+    -it transformers:1.0.0 \
+    uv run --no-project /app/transformer/data.py dataset.name=openweb dataset.train_split=0.9 dataset.num_proc=4
 ```
 This saves two tensor files. Note that the GPT2 tokenizer is used, which uses BPE.
 ```
-docker run --shm-size 512m --rm --user $(id -u):$(id -g) -v $(pwd):/app --gpus all -it transformers:1.0.0 uv run --no-project /app/transformer/run.py
+docker run \
+    --shm-size 512m \
+    --rm \
+    --user $(id -u):$(id -g) \
+    -v $(pwd):/app \
+    --gpus all \
+    -it transformers:1.0.0 \
+    uv run --no-project /app/transformer/run.py
 ```
 In order to generate text from a pre-trained model, run
 ```
-docker run --shm-size 512m --rm --user $(id -u):$(id -g) -v $(pwd):/app --gpus all -it transformers:1.0.0 uv run --no-project /app/transformer/run.py training.train=false model.loading_path=<loading_path>
+docker run \
+    --shm-size 512m \
+    --rm \
+    --user $(id -u):$(id -g) \
+    -v $(pwd):/app \
+    --gpus all \
+    -it transformers:1.0.0 \
+    uv run --no-project /app/transformer/run.py training.train=false model.loading_path=<loading_path>
 ```
 
 ### Optimization
