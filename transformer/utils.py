@@ -4,7 +4,6 @@ import json
 import logging
 import os
 import shutil
-import sys
 import urllib
 from copy import deepcopy
 from math import ceil
@@ -19,6 +18,7 @@ import wandb
 from omegaconf import DictConfig
 from prettytable import PrettyTable
 from rich.console import Console
+from rich.logging import RichHandler
 from rich.panel import Panel
 from rich.progress import (
     BarColumn,
@@ -294,16 +294,19 @@ def train_and_validate(
         console=console,
         disable=not show_progress,
     )
-    original_stderr = sys.stderr
     progress.start()
-    # the live display redirects sys.stderr through the console (so output is
-    # printed above the bar); re-bind the existing log handlers, which were
-    # created before the redirect and still point at the original sys.stderr:
-    for handler in logging.getLogger().handlers:
-        if isinstance(handler, logging.StreamHandler) and not isinstance(
-            handler, logging.FileHandler
-        ):
-            handler.setStream(sys.stderr)
+    if show_progress and console.is_terminal:
+        # replace the plain console handler with a rich one bound to the same
+        # console as the bar, so log lines are rendered above the live bar:
+        root_logger = logging.getLogger()
+        for handler in [
+            h
+            for h in root_logger.handlers
+            if isinstance(h, logging.StreamHandler)
+            and not isinstance(h, logging.FileHandler)
+        ]:
+            root_logger.removeHandler(handler)
+        root_logger.addHandler(RichHandler(console=console, show_path=False))
     task_id = progress.add_task("training", total=num_steps)
 
     for step in range(num_steps):
@@ -407,11 +410,6 @@ def train_and_validate(
 
     progress.update(task_id, completed=num_steps)
     progress.stop()
-    for handler in logging.getLogger().handlers:
-        if isinstance(handler, logging.StreamHandler) and not isinstance(
-            handler, logging.FileHandler
-        ):
-            handler.setStream(original_stderr)
     if rank in [0, torch.device("cpu")]:
         end_timer_and_log(
             start_time=start_time,
