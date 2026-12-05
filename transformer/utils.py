@@ -259,6 +259,28 @@ def get_batch(
     return input_data.to(device), target_data.to(device)
 
 
+def _broadcast_stop_flag(stop_now: bool, rank: int | torch.device) -> bool:
+    """Broadcast the early-stopping decision from rank 0 to all ranks.
+
+    In DDP each rank handles a different part of the batch, so local val
+    losses (and hence local stop decisions) can differ; rank 0 decides and
+    the flag is broadcast so all ranks stop at the same step. Outside DDP
+    the local decision is returned unchanged.
+    """
+    if not (dist.is_available() and dist.is_initialized()):
+        return stop_now
+    if isinstance(rank, torch.device):
+        flag_device = rank
+    elif dist.get_backend() == "nccl":
+        # NCCL requires CUDA tensors:
+        flag_device = torch.device("cuda", rank)
+    else:
+        flag_device = torch.device("cpu")
+    flag = torch.tensor([int(stop_now)], dtype=torch.int64, device=flag_device)
+    dist.broadcast(flag, src=0)
+    return bool(flag.item())
+
+
 def train_and_validate(
     model: nn.Module,
     optimizer: torch.optim.Optimizer,
@@ -298,7 +320,8 @@ def train_and_validate(
         wandb_logging: API key for Weights & Biases.
         early_stopping_steps: Stop training if the mean val loss has not
             improved over the best (min) val loss within this many steps;
-            None disables early stopping.
+            None disables early stopping. The decision is made on rank 0
+            (or the single process) and broadcast to all ranks in DDP.
 
     Returns:
         checkpoint: Checkpoint of the model.
@@ -422,13 +445,14 @@ def train_and_validate(
         if (step + 1) % log_freq_loss == 0:
             # plain Python floats (not numpy scalars), so that checkpoints
             # contain only tensors and primitives and can be loaded with
-            # `torch.load(..., weights_only=True)`; computed on all ranks so
-            # that the early-stopping decision is consistent in DDP:
+            # `torch.load(..., weights_only=True)`; computed and reset on all
+            # ranks, but only used for logging/decisions on rank 0 / cpu:
             train_loss = float(np.mean(train_losses))
             val_loss = float(np.mean(val_losses))
             # reset losses:
             train_losses, val_losses = [], []
 
+            stop_now = False
             if rank in [0, torch.device("cpu")]:
                 # repaint the bar in place at each log step:
                 progress.update(task_id, refresh=True)
@@ -461,24 +485,28 @@ def train_and_validate(
                         step=step + 1,
                     )
 
-            # early stopping bookkeeping (on all ranks, so DDP ranks agree):
-            if val_loss < min_val_loss:
-                min_val_loss = val_loss
-                steps_since_improvement = 0
-                if rank in [0, torch.device("cpu")]:
+                # early-stopping bookkeeping; rank 0 / cpu decides:
+                if val_loss < min_val_loss:
+                    min_val_loss = val_loss
+                    steps_since_improvement = 0
                     checkpoint = {
                         "state_dict": deepcopy(model.state_dict()),
                         "optimizer": deepcopy(optimizer.state_dict()),
                         "val_loss": val_loss,
                         "step": step + 1,
                     }
-            else:
-                steps_since_improvement += log_freq_loss
+                else:
+                    steps_since_improvement += log_freq_loss
+                stop_now = (
+                    early_stopping_steps is not None
+                    and steps_since_improvement >= early_stopping_steps
+                )
 
-            if (
-                early_stopping_steps is not None
-                and steps_since_improvement >= early_stopping_steps
-            ):
+            # broadcast the decision so that all DDP ranks stop together:
+            if early_stopping_steps is not None and dist.is_initialized():
+                stop_now = _broadcast_stop_flag(stop_now=stop_now, rank=rank)
+
+            if stop_now:
                 stop_training = True
                 if rank in [0, torch.device("cpu")]:
                     logging.info(
