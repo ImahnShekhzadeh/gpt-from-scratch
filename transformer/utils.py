@@ -122,7 +122,6 @@ def check_options(cfg: DictConfig) -> None:
     Args:
         cfg: configuration from Hydra containing keys and values.
     """
-
     assert cfg.training.compile_mode in [
         None,
         "default",
@@ -144,6 +143,10 @@ def check_options(cfg: DictConfig) -> None:
         f"(exclusive), but is {cfg.model.dropout_rate}."
     )
     if cfg.training.train:
+        if cfg.optim.warmup_steps <= 0:
+            raise ValueError(
+                f"The number of warmup steps cannot be {cfg.optim.warmup_steps}!"
+            )
         assert (
             cfg.training.num_steps > 0
         ), "Number of steps should be greater than 0 when training."
