@@ -265,21 +265,20 @@ def _broadcast_stop_flag(stop_now: bool, rank: int | torch.device) -> bool:
 
     In DDP each rank handles a different part of the batch, so local val
     losses (and hence local stop decisions) can differ; rank 0 decides and
-    the flag is broadcast so all ranks stop at the same step. Outside DDP
-    the local decision is returned unchanged.
+    the flag is broadcast so all ranks stop at the same step. Requires an
+    initialized process group (the caller checks `dist.is_initialized()`).
 
     Args:
         stop_now: Local stop decision (only relevant on rank 0).
         rank: Device on which the code is executed.
 
     Returns:
-        Stop decision of rank 0 (or the local decision outside DDP).
+        Stop decision of rank 0.
     """
-    if not (dist.is_available() and dist.is_initialized()):
-        return stop_now
     # in DDP, `rank` is the int GPU id, i.e. `cuda:rank` (NCCL needs CUDA):
     flag = torch.tensor([int(stop_now)], dtype=torch.int64, device=rank)
     dist.broadcast(flag, src=0)
+
     return bool(flag.item())
 
 
