@@ -105,9 +105,10 @@ def run(
         )
 
     # Optimizer:
-    optimizer = optim.Adam(
+    optimizer = optim.AdamW(
         params=model.parameters(),
         lr=1e-3,  # dummy, will be set by scheduler
+        weight_decay=cfg.optim.weight_decay,
         betas=(cfg.optim.beta_1, cfg.optim.beta_2),
         eps=cfg.optim.eps,
     )
