@@ -16,8 +16,10 @@ from hydra.core.hydra_config import HydraConfig
 from omegaconf import DictConfig, OmegaConf
 from torch import multiprocessing as mp
 from torch import nn, optim
-from torch.optim import lr_scheduler
 from torch.nn.parallel import DistributedDataParallel as DDP
+from torch.optim import lr_scheduler
+
+from architecture.models import Transformer
 from utils import (
     check_options,
     cleanup,
@@ -30,8 +32,6 @@ from utils import (
     train_and_validate,
     use_compact_log_format,
 )
-
-from architecture.models import Transformer
 
 
 def run(
