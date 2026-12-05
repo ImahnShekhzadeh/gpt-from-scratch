@@ -277,14 +277,8 @@ def _broadcast_stop_flag(stop_now: bool, rank: int | torch.device) -> bool:
     """
     if not (dist.is_available() and dist.is_initialized()):
         return stop_now
-    if isinstance(rank, torch.device):
-        flag_device = rank
-    elif dist.get_backend() == "nccl":
-        # NCCL requires CUDA tensors:
-        flag_device = torch.device("cuda", rank)
-    else:
-        flag_device = torch.device("cpu")
-    flag = torch.tensor([int(stop_now)], dtype=torch.int64, device=flag_device)
+    # in DDP, `rank` is the int GPU id, i.e. `cuda:rank` (NCCL needs CUDA):
+    flag = torch.tensor([int(stop_now)], dtype=torch.int64, device=rank)
     dist.broadcast(flag, src=0)
     return bool(flag.item())
 
