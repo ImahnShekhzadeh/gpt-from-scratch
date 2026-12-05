@@ -7,7 +7,7 @@ build-backend = "setuptools.build_meta"
 
 name = "transformers"
 version = "1.0.0"
-description = "Attention is all you need"
+description = "A language model to generate Shakespearish text."
 authors = [{name = "Imahn Shekhzadeh"}]
 license = "MIT"
 requires-python = ">=3.11"

@@ -1,5 +1,5 @@
-# attention-is-all-you-need
-Implementation of the "Attention is All You Need" (arXiv:1706.03762) Paper
+# Language Model for Shakespeare
+A language model to generate Shakespearish text.
 
 ## Tokenizer
 Note that the tokenizer `bpe_tokenizer_37k.json` used here was obtained by training on the training, validation and test data of the IWSLT2017 DE-EN data. This is the same data that the transformer sees. However, in this [video](https://www.youtube.com/watch?v=zduSFxRajkE), Karpathy recommends to use different data, so you might want to do that.
@@ -43,8 +43,6 @@ In order to generate text from a pre-trained model, run
 ```
 docker run --shm-size 512m --rm --user $(id -u):$(id -g) -v $(pwd):/app --gpus all -it transformers:1.0.0 uv run --no-project /app/transformer/run.py training.train=false model.loading_path=<loading_path>
 ```
-
-In the original [Attention is All You Need](http://arxiv.org/abs/1706.03762) paper, the model is reported to have about `65`M parameters, the implemented transformer in this repo - with the options provided in `configs/config.yaml` - has about `63`M params.
 
 ### W&B
 If you want to log some metrics to [Weights & Biases](https://wandb.ai/), append `training.wandb__api_key=<api_key>` to the `uv run` command (e.g. `training.wandb__api_key=2fru...`).
