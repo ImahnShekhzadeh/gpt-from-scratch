@@ -319,7 +319,11 @@ def train_and_validate(
             and not isinstance(h, logging.FileHandler)
         ]:
             root_logger.removeHandler(handler)
-        root_logger.addHandler(RichHandler(console=console, show_path=False))
+        root_logger.addHandler(
+            RichHandler(
+                console=console, show_path=False, omit_repeated_times=False
+            )
+        )
     task_id = progress.add_task("training", total=num_steps)
 
     for step in range(num_steps):
