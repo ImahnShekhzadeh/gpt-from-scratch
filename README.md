@@ -37,12 +37,15 @@ This saves two tensor files. Note that the GPT2 tokenizer is used, which uses BP
 ```
 docker run --shm-size 512m --rm --user $(id -u):$(id -g) -v $(pwd):/app --gpus all -it transformers:1.0.0 uv run --no-project /app/transformer/run.py
 ```
-By default, [`torch.compile()`](https://pytorch.org/docs/stable/generated/torch.compile.html) is used, which reduces training time.
-
 In order to generate text from a pre-trained model, run
 ```
 docker run --shm-size 512m --rm --user $(id -u):$(id -g) -v $(pwd):/app --gpus all -it transformers:1.0.0 uv run --no-project /app/transformer/run.py training.train=false model.loading_path=<loading_path>
 ```
+
+### Optimization
+The code uses a linear warmup of the learning rate to `cfg.optim.lr` in `cfg.optim.warmup_steps` with `cfg.warmup_start_factor`, and then cosine anneals it to `cfg.optim.min_lr`.
+
+Weight decay in [AdamW](https://docs.pytorch.org/docs/2.15/generated/torch.optim.AdamW.html) is used only for the non-embedding and non-LayerNorm layers.
 
 ### W&B
 If you want to log some metrics to [Weights & Biases](https://wandb.ai/), append `training.wandb__api_key=<api_key>` to the `uv run` command (e.g. `training.wandb__api_key=2fru...`).
@@ -62,8 +65,3 @@ For an embedding dimension of $48$ and a sequence length of $96$, the following 
 
 
 For the chosen BPE tokenizer, the total number of *train* tokens is `8.8`M.
-
-## TODO
-[ ] add label smoothing
-[ ] add flag to specify # checkpoints, implement code for this
-[ ] add github action workflows
