@@ -260,12 +260,20 @@ def get_batch(
 
 
 def _broadcast_stop_flag(stop_now: bool, rank: int | torch.device) -> bool:
-    """Broadcast the early-stopping decision from rank 0 to all ranks.
+    """
+    Broadcast the early-stopping decision from rank 0 to all ranks.
 
     In DDP each rank handles a different part of the batch, so local val
     losses (and hence local stop decisions) can differ; rank 0 decides and
     the flag is broadcast so all ranks stop at the same step. Outside DDP
     the local decision is returned unchanged.
+
+    Args:
+        stop_now: Local stop decision (only relevant on rank 0).
+        rank: Device on which the code is executed.
+
+    Returns:
+        Stop decision of rank 0 (or the local decision outside DDP).
     """
     if not (dist.is_available() and dist.is_initialized()):
         return stop_now
