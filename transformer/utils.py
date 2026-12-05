@@ -28,6 +28,7 @@ from rich.progress import (
     TimeElapsedColumn,
     TimeRemainingColumn,
 )
+from rich.text import Text
 from scheduler import LRScheduler
 from torch import Tensor, autocast
 from torch import distributed as dist
@@ -97,6 +98,19 @@ def use_compact_log_format() -> None:
     for handler in logging.getLogger().handlers:
         if isinstance(handler, logging.FileHandler):
             handler.setFormatter(formatter)
+
+
+class _StepLogRichHandler(RichHandler):
+    """RichHandler that colors the whole message via the record's `log_color`
+    attribute (e.g. green/red for improved/worsened val loss), leaving the
+    plain-text `run.log` untouched."""
+
+    def render_message(self, record: logging.LogRecord, message: str) -> Text:
+        text = super().render_message(record, message)
+        color = getattr(record, "log_color", None)
+        if color is not None:
+            text.stylize(color)
+        return text
 
 
 def check_options(cfg: DictConfig) -> None:
@@ -280,6 +294,9 @@ def train_and_validate(
     # auxiliary variables:
     train_losses, val_losses = [], []
     min_val_loss = float("inf")
+    prev_val_loss: Optional[
+        float
+    ] = None  # last logged val loss (for coloring)
 
     # for automatic mixed precision (AMP):
     scaler = GradScaler(enabled=use_amp)
@@ -320,7 +337,7 @@ def train_and_validate(
         ]:
             root_logger.removeHandler(handler)
         root_logger.addHandler(
-            RichHandler(
+            _StepLogRichHandler(
                 console=console, show_path=False, omit_repeated_times=False
             )
         )
@@ -401,9 +418,15 @@ def train_and_validate(
 
             # repaint the bar in place at each log step:
             progress.update(task_id, refresh=True)
+            # green if the val loss improved over the last logged one, else red:
+            log_color = None
+            if prev_val_loss is not None:
+                log_color = "green" if val_loss < prev_val_loss else "red"
+            prev_val_loss = val_loss
             logging.info(
                 f"step {step + 1}: train={train_loss:.4f}, val={val_loss:.4f}, "
-                f"lr={optimizer.param_groups[0]['lr']:.2e}"
+                f"lr={optimizer.param_groups[0]['lr']:.2e}",
+                extra={"log_color": log_color},
             )
             # log to Weights & Biases
             if wandb_logging:
