@@ -49,6 +49,7 @@ known_first_party = [
     "models",
     "options",
     "data",
+    "utils"
 ]
 known_third_party = ["wandb"]
 
