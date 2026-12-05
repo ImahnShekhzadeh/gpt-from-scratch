@@ -16,7 +16,7 @@ from hydra.core.hydra_config import HydraConfig
 from omegaconf import DictConfig, OmegaConf
 from scheduler import LRScheduler
 from torch import multiprocessing as mp
-from torch import optim
+from torch import nn, optim
 from torch.nn.parallel import DistributedDataParallel as DDP
 from utils import (
     check_options,
@@ -104,11 +104,21 @@ def run(
             model, mode=cfg.training.compile_mode, fullgraph=False
         )
 
-    # Optimizer:
+    # Optimizer: weight decay on all params EXCEPT those of nn.Embedding / nn.LayerNorm
+    # modules (their weights and biases are exempt); identity-based grouping
+    # so tied weights (`embedding.weight` is `pre_softmax_linear.weight`) work:
+    no_decay_params = []
+    for module in model.modules():
+        if isinstance(module, (nn.Embedding, nn.LayerNorm)):
+            no_decay_params.extend(module.parameters())
+    no_decay_ids = {id(p) for p in no_decay_params}
+    decay_params = [p for p in model.parameters() if id(p) not in no_decay_ids]
     optimizer = optim.AdamW(
-        params=model.parameters(),
+        params=[
+            {"params": decay_params, "weight_decay": cfg.optim.weight_decay},
+            {"params": no_decay_params, "weight_decay": 0.0},
+        ],
         lr=1e-3,  # dummy, will be set by scheduler
-        weight_decay=cfg.optim.weight_decay,
         betas=(cfg.optim.beta_1, cfg.optim.beta_2),
         eps=cfg.optim.eps,
     )

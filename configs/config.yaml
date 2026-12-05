@@ -17,7 +17,7 @@ optim:
   beta_1: 0.9  # ADAM(W) betas
   beta_2: 0.999
   eps: 1e-8  # ADAM(W) epsilon
-  weight_decay: 0.1
+  weight_decay: 0.1  # not used for Embedding and LayerNorm
   max_norm: null  # max norm for gradient clipping; null = no clipping
   warmup_steps: 4000  # warmup steps of the LR scheduler
   lr_multiplier: 1.0  # factor multiplying the scheduler's learning rates
