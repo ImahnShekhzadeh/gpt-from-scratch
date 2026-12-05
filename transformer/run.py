@@ -16,6 +16,7 @@ from hydra.core.hydra_config import HydraConfig
 from omegaconf import DictConfig, OmegaConf
 from torch import multiprocessing as mp
 from torch import nn, optim
+from torch.optim import lr_scheduler
 from torch.nn.parallel import DistributedDataParallel as DDP
 from utils import (
     check_options,
@@ -138,20 +139,20 @@ def run(
         )
 
     if cfg.training.train:
-        warmup_scheduler = optim.LinearLR(
+        warmup_scheduler = lr_scheduler.LinearLR(
             optimizer=optimizer,
             start_factor=cfg.optim.warmup_start_factor,
             total_iters=cfg.optim.warmup_steps,
         )
-        cosine_scheduler = optim.CosineAnnealingLR(
+        cosine_scheduler = lr_scheduler.CosineAnnealingLR(
             optimizer=optimizer,
             T_max=cfg.training.num_steps - cfg.optim.warmup_steps,
             eta_min=cfg.optim.min_lr,
         )
-        lr_scheduler = optim.SequentialLR(
+        scheduler = lr_scheduler.SequentialLR(
             optimizer=optimizer,
             schedulers=[warmup_scheduler, cosine_scheduler],
-            milestones=[cfg.optim.warmup_steps, cfg.training.num_steps],
+            milestones=[cfg.optim.warmup_steps],
         )
         checkpoint = train_and_validate(
             model=model,
@@ -163,7 +164,7 @@ def run(
             block_size=cfg.model.block_size,
             rank=rank,
             use_amp=cfg.training.use_amp,
-            lr_scheduler=lr_scheduler,
+            lr_scheduler=scheduler,
             log_freq_loss=cfg.training.log_freq_loss,
             max_norm=cfg.optim.max_norm,
             wandb_logging=wandb_logging,

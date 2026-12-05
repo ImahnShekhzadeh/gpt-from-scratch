@@ -259,7 +259,7 @@ def train_and_validate(
     block_size: int,
     rank: int | torch.device,
     use_amp: bool,
-    lr_scheduler: Optional[torch.optim.LRScheduler] = None,
+    lr_scheduler: Optional[torch.optim.lr_scheduler.LRScheduler] = None,
     log_freq_loss: int = 100,
     max_norm: Optional[float] = None,
     wandb_logging: bool = False,
