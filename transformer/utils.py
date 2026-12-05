@@ -480,7 +480,6 @@ def train_and_validate(
                         step=step + 1,
                     )
 
-                # early-stopping bookkeeping; rank 0 / cpu decides:
                 if val_loss < min_val_loss:
                     min_val_loss = val_loss
                     steps_since_improvement = 0
