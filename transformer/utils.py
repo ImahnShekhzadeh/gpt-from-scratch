@@ -103,7 +103,7 @@ def use_compact_log_format() -> None:
 
 class _StepLogRichHandler(RichHandler):
     """RichHandler that colors only the `val=...` token of the message via the
-    record's `log_color` attribute (green/red for improved/worsened val loss),
+    record's `log_color` attribute (green on a new min val loss, red otherwise),
     leaving the rest of the line and the plain-text `run.log` untouched."""
 
     def render_message(self, record: logging.LogRecord, message: str) -> Text:
@@ -297,9 +297,6 @@ def train_and_validate(
     # auxiliary variables:
     train_losses, val_losses = [], []
     min_val_loss = float("inf")
-    prev_val_loss: Optional[
-        float
-    ] = None  # last logged val loss (for coloring)
 
     # for automatic mixed precision (AMP):
     scaler = GradScaler(enabled=use_amp)
@@ -422,11 +419,8 @@ def train_and_validate(
 
             # repaint the bar in place at each log step:
             progress.update(task_id, refresh=True)
-            # green if the val loss improved over the last logged one, else red:
-            log_color = None
-            if prev_val_loss is not None:
-                log_color = "green" if val_loss < prev_val_loss else "red"
-            prev_val_loss = val_loss
+            # green only on a new best (min) val loss, else red:
+            log_color = "green" if val_loss < min_val_loss else "red"
             logging.info(
                 f"step {step + 1}: train={train_loss:.4f}, val={val_loss:.4f}, "
                 f"lr={optimizer.param_groups[0]['lr']:.2e}",
