@@ -259,7 +259,7 @@ def get_batch(
     return input_data.to(device), target_data.to(device)
 
 
-def _broadcast_stop_flag(stop_now: bool, rank: int | torch.device) -> bool:
+def broadcast_stop_flag(stop_now: bool, rank: int | torch.device) -> bool:
     """
     Broadcast the early-stopping decision from rank 0 to all ranks.
 
@@ -502,7 +502,7 @@ def train_and_validate(
 
             # broadcast the decision so that all DDP ranks stop together:
             if early_stopping_steps is not None and dist.is_initialized():
-                stop_now = _broadcast_stop_flag(stop_now=stop_now, rank=rank)
+                stop_now = broadcast_stop_flag(stop_now=stop_now, rank=rank)
 
             if stop_now:
                 stop_training = True
