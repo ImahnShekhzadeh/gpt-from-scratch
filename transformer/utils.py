@@ -312,7 +312,8 @@ def train_and_validate(
     if show_progress:
         console.print(
             Panel(
-                f"steps={num_steps}  batch={batch_size}  block={block_size}",
+                f"steps={num_steps}  batch={batch_size}  block={block_size}  "
+                f"warmup={lr_scheduler.warmup_steps if lr_scheduler is not None else 0}",
                 title="training run",
                 border_style="blue",
             )
