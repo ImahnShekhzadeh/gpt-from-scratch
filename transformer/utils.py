@@ -451,17 +451,13 @@ def train_and_validate(
 
         # log train and val losses:
         if (step + 1) % log_freq_loss == 0:
-            # plain Python floats (not numpy scalars), so that checkpoints
-            # contain only tensors and primitives and can be loaded with
-            # `torch.load(..., weights_only=True)`; computed and reset on all
-            # ranks, but only used for logging/decisions on rank 0 / cpu:
-            train_loss = float(np.mean(train_losses))
-            val_loss = float(np.mean(val_losses))
-            # reset losses:
-            train_losses, val_losses = [], []
-
             stop_now = False
             if rank in [0, torch.device("cpu")]:
+                # plain Python floats (not numpy scalars), so that checkpoints
+                # contain only tensors and primitives and can be loaded with
+                # `torch.load(..., weights_only=True)`:
+                train_loss = float(np.mean(train_losses))
+                val_loss = float(np.mean(val_losses))
                 # repaint the bar in place at each log step:
                 progress.update(task_id, refresh=True)
                 # green on a meaningfully new best (min) val loss, red if
@@ -509,6 +505,9 @@ def train_and_validate(
                     early_stopping_steps is not None
                     and steps_since_improvement >= early_stopping_steps
                 )
+
+            # reset losses on all ranks:
+            train_losses, val_losses = [], []
 
             # broadcast the decision so that all DDP ranks stop together:
             if early_stopping_steps is not None and dist.is_initialized():
