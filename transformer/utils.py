@@ -88,10 +88,10 @@ def setup(rank: int, world_size: int, backend: str = "nccl"):
 
 def use_compact_log_format() -> None:
     """Write Hydra's `run.log` in a compact layout, e.g.
-    `2026-12-05 00:01:59 INFO - step 10: train=3.8396, val=3.6955, lr=5.59e-02`
+    `[2026-12-05 00:01:59] INFO - step 10: train=3.8396, val=3.6955, lr=5.59e-02`
     instead of `[2026-12-05 00:01:59,595][root][INFO] - ...`."""
     formatter = logging.Formatter(
-        fmt="%(asctime)s %(levelname)s - %(message)s",
+        fmt="[%(asctime)s] %(levelname)s - %(message)s",
         datefmt="%Y-%m-%d %H:%M:%S",
     )
     for handler in logging.getLogger().handlers:
