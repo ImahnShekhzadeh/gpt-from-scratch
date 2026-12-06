@@ -27,12 +27,6 @@ class DecoderBlock(nn.Module):
         """
         super().__init__()
 
-        # check dropout rate
-        assert 0 <= dropout <= 1, (
-            f"Invalid amount of droput (`{dropout}`) specified. "
-            f"Dropout rate should be between `0` and `1`."
-        )
-
         # multi-head attention layer
         self.multihead_attn = MultiHeadAttention(
             embed_dim=embed_dim,
