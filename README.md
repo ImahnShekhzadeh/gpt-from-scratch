@@ -98,5 +98,11 @@ For an embedding dimension of $48$ and a sequence length of $96$, the following 
 </div>
 <br>
 
+## Pre-commit
+Run
+```
+pre-commit run --all-files
+```
+Also take a look at [.pre-commit-config.yaml](.pre-commit-config.yaml)
 
 For the chosen BPE tokenizer, the total number of *train* tokens is `8.8`M.
