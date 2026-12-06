@@ -37,3 +37,6 @@ uv.lock
 
 # hydra multirun output
 multirun
+
+# sweep file
+sweep.sh
