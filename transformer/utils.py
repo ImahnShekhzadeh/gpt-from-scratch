@@ -122,9 +122,9 @@ def check_options(cfg: DictConfig) -> None:
     Args:
         cfg: configuration from Hydra containing keys and values.
     """
-    if not 0 <= cfg.model.dropout <= 1:
+    if not 0 <= cfg.model.dropout_rate <= 1:
         raise ValueError(
-            f"Invalid amount of dropout ({cfg.model.dropout}) specified. "
+            f"Invalid amount of dropout ({cfg.model.dropout_rate}) specified. "
             f"Dropout rate should be between `0` and `1`, inclusive."
         )
     assert cfg.training.compile_mode in [
