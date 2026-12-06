@@ -10,7 +10,7 @@ class DecoderBlock(nn.Module):
         embed_dim: int,
         num_heads: int,
         dim_feedfwd: int = 2048,
-        dropout: bool = 0.0,
+        dropout: float = 0.0,
         use_bias: bool = False,
     ) -> None:
         """
@@ -26,12 +26,6 @@ class DecoderBlock(nn.Module):
         [1] http://arxiv.org/abs/1706.03762
         """
         super().__init__()
-
-        # check dropout rate
-        assert 0 <= dropout <= 1, (
-            f"Invalid amount of droput (`{dropout}`) specified. "
-            f"Dropout rate should be between `0` and `1`."
-        )
 
         # multi-head attention layer
         self.multihead_attn = MultiHeadAttention(
