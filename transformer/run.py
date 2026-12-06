@@ -144,15 +144,41 @@ def run(
             start_factor=cfg.optim.warmup_start_factor,
             total_iters=cfg.optim.warmup_steps,
         )
+        tail_steps = cfg.optim.tail_steps or 0
         cosine_scheduler = lr_scheduler.CosineAnnealingLR(
             optimizer=optimizer,
-            T_max=cfg.training.num_steps - cfg.optim.warmup_steps,
+            T_max=cfg.training.num_steps - cfg.optim.warmup_steps - tail_steps,
             eta_min=cfg.optim.min_lr,
         )
+        schedulers = [warmup_scheduler, cosine_scheduler]
+        milestones = [cfg.optim.warmup_steps]
+        if tail_steps > 0:
+            # NOTE: CosineAnnealingLR rises again past T_max, so T_max is
+            # shortened by tail_steps and the tail is handled separately
+            if cfg.optim.tail_mode == "linear":
+                tail_scheduler = lr_scheduler.LinearLR(
+                    optimizer=optimizer,
+                    start_factor=1.0,
+                    end_factor=0.0,
+                    total_iters=tail_steps,
+                )
+            else:
+                tail_scheduler = lr_scheduler.ConstantLR(
+                    optimizer=optimizer,
+                    factor=1.0,
+                    total_iters=tail_steps,
+                )
+            # anchor the tail at min_lr (SequentialLR does not re-anchor
+            # base_lrs at milestones):
+            tail_scheduler.base_lrs = [cfg.optim.min_lr] * len(
+                optimizer.param_groups
+            )
+            schedulers.append(tail_scheduler)
+            milestones.append(cfg.training.num_steps - tail_steps)
         scheduler = lr_scheduler.SequentialLR(
             optimizer=optimizer,
-            schedulers=[warmup_scheduler, cosine_scheduler],
-            milestones=[cfg.optim.warmup_steps],
+            schedulers=schedulers,
+            milestones=milestones,
         )
         checkpoint = train_and_validate(
             model=model,

@@ -152,6 +152,26 @@ def check_options(cfg: DictConfig) -> None:
             raise ValueError(
                 f"The number of warmup steps cannot be {cfg.optim.warmup_steps}!"
             )
+        if cfg.optim.tail_steps is not None:
+            if cfg.optim.tail_steps <= 0:
+                raise ValueError(
+                    "'optim.tail_steps' must be a positive integer or null, "
+                    f"but is {cfg.optim.tail_steps}."
+                )
+            if cfg.optim.tail_mode not in ["constant", "linear"]:
+                raise ValueError(
+                    "'optim.tail_mode' must be 'constant' or 'linear', but is "
+                    f"{cfg.optim.tail_mode}."
+                )
+            if (
+                cfg.optim.warmup_steps + cfg.optim.tail_steps
+                >= cfg.training.num_steps
+            ):
+                raise ValueError(
+                    "'optim.warmup_steps' + 'optim.tail_steps' must be smaller "
+                    f"than 'training.num_steps' ({cfg.training.num_steps}), but "
+                    f"is {cfg.optim.warmup_steps + cfg.optim.tail_steps}."
+                )
         assert (
             cfg.training.num_steps > 0
         ), "Number of steps should be greater than 0 when training."
