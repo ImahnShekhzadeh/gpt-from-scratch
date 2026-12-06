@@ -25,7 +25,7 @@ docker run \
     -v $(pwd):/app \
     --gpus all \
     -it transformers:1.0.0 \
-    uv run --no-project /app/transformer/data.py dataset.name=shakespeare dataset.train_split=0.8
+    uv run --no-project /app/transformer/data.py dataset.name=shakespeare dataset.train_split=0.9
 ```
 This saves two tensor files and one `.json` file containing the metadata. Note that for the Shakespeare dataset, a character-level tokenization is chosen, i.e. one token is one character.
 
