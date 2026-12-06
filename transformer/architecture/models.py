@@ -16,7 +16,7 @@ class Decoder(nn.Module):
         embed_dim: int,
         num_heads: int,
         dim_feedfwd: int,
-        dropout: bool = 0.0,
+        dropout: float = 0.0,
         use_bias: bool = False,
     ) -> None:
         """
