@@ -22,7 +22,7 @@ optim:
   max_norm: null  # max norm for gradient clipping; null = no clipping
   warmup_steps: 4000  # number of linear warmup steps
   warmup_start_factor: 0.05
-  tail_steps: null  # steps at the end of training with a LR tail; null or 0 = no tail (cosine runs to the last step)
+  tail_steps: 0  # steps at the end of training with a LR tail; 0 = no tail (cosine runs to the last step)
   tail_mode: null  # 'constant' holds min_lr for tail_steps; 'linear' decays linearly from min_lr to 0; required when tail_steps > 0
 
 training:

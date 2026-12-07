@@ -144,9 +144,7 @@ def run(
             start_factor=cfg.optim.warmup_start_factor,
             total_iters=cfg.optim.warmup_steps,
         )
-        tail_steps = (
-            0 if cfg.optim.tail_steps is None else cfg.optim.tail_steps
-        )
+        tail_steps = cfg.optim.tail_steps
         cosine_scheduler = lr_scheduler.CosineAnnealingLR(
             optimizer=optimizer,
             T_max=cfg.training.num_steps - cfg.optim.warmup_steps - tail_steps,
