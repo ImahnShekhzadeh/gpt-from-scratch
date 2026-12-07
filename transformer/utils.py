@@ -172,17 +172,17 @@ def check_options(cfg: DictConfig) -> None:
                     "'optim.tail_mode' must be 'constant' or 'linear' when "
                     f"'optim.tail_steps' is {tail_steps}."
                 )
-            if cfg.optim.warmup_steps + tail_steps >= cfg.training.num_steps:
+            if cfg.optim.warmup_steps + tail_steps > cfg.training.num_steps:
                 raise ValueError(
                     "'optim.warmup_steps' + 'optim.tail_steps' must be smaller "
                     f"than 'training.num_steps' ({cfg.training.num_steps}), but "
                     f"is {cfg.optim.warmup_steps + tail_steps}."
                 )
         elif cfg.optim.tail_mode is not None:
+            # here tail_steps == 0 (null is rejected above, > 0 handled above)
             logging.warning(
-                "'optim.tail_mode' is set but 'optim.tail_steps' is %s; "
-                "no LR tail will be performed.",
-                tail_steps,
+                "'optim.tail_mode' is set but 'optim.tail_steps' is 0; "
+                "no LR tail will be performed."
             )
         assert (
             cfg.training.num_steps > 0
