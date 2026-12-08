@@ -129,7 +129,7 @@ def check_options(cfg: DictConfig) -> None:
         )
     if not isinstance(cfg.generation.prompt, str):
         raise ValueError(
-            "'generation.prompt' must be a string, but is "
+            "'cfg.generation.prompt' must be a string, but is "
             f"{cfg.generation.prompt!r}."
         )
     assert cfg.training.compile_mode in [
@@ -563,7 +563,9 @@ def start_timer(device: torch.device | int) -> float:
     return perf_counter()
 
 
-def end_timer_and_log(start_time: float, device: torch.device | int) -> float:
+def end_timer_and_log(
+    start_time: float, device: torch.device | int, log: bool = True
+) -> float:
     """
     End the timer and print the time it took to execute the code as well as the
     maximum memory used by tensors.
@@ -572,7 +574,8 @@ def end_timer_and_log(start_time: float, device: torch.device | int) -> float:
         start_time: Time at which the training started.
         device: Device on which the code was executed. Can also be an int
             representing the GPU ID.
-        local_msg: Local message to print.
+        log: Whether to log the execution time and the maximum memory used by
+            tensors. Default: `True`.
 
     Returns:
         Time it took to execute the code.
@@ -590,13 +593,14 @@ def end_timer_and_log(start_time: float, device: torch.device | int) -> float:
 
     time_diff = perf_counter() - start_time
 
-    logging.info(f"Total execution time = {time_diff:.3f} [sec]")
-    if device.type == "cuda":
-        logging.info(
-            f"Max memory used by tensors = "
-            f"{torch.cuda.max_memory_allocated(device=device) / 1024**2:.3f} "
-            "[MB]"
-        )
+    if log:
+        logging.info(f"Total execution time = {time_diff:.3f} [sec]")
+        if device.type == "cuda":
+            logging.info(
+                f"Max memory used by tensors = "
+                f"{torch.cuda.max_memory_allocated(device=device) / 1024**2:.3f} "
+                "[MB]"
+            )
 
     return time_diff
 
@@ -713,7 +717,7 @@ def generate_text(
         )
     x = torch.tensor(start_ids, dtype=torch.long, device=rank).unsqueeze(dim=0)
 
-    start_time = perf_counter()
+    start_time = start_timer(rank)
     with autocast(
         device_type=x.device.type,
         dtype=torch.float16,
@@ -726,7 +730,7 @@ def generate_text(
             temperature=temperature,
             top_k=top_k,
         )
-    elapsed = perf_counter() - start_time
+    elapsed = end_timer_and_log(start_time, rank, log=False)
     num_new_tokens = gen_tok.shape[1] - x.shape[1]
 
     if vocab is not None:
