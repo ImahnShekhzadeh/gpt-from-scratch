@@ -127,6 +127,11 @@ def check_options(cfg: DictConfig) -> None:
             f"Invalid amount of dropout ({cfg.model.dropout_rate}) specified. "
             f"Dropout rate should be between `0` and `1`, inclusive."
         )
+    if not isinstance(cfg.generation.prompt, str):
+        raise ValueError(
+            "'generation.prompt' must be a string, but is "
+            f"{cfg.generation.prompt!r}."
+        )
     assert cfg.training.compile_mode in [
         None,
         "default",
@@ -678,6 +683,7 @@ def generate_text(
     rank: str | int | torch.device,
     temperature: float = 1.0,
     top_k: Optional[int] = None,
+    prompt: str = "\n",
 ) -> None:
     """
     Generate text from the model.
@@ -693,19 +699,21 @@ def generate_text(
             predictions will be more diverse, for `temperature < 1`,
             predictions will be more conservative.
         top_k: Top-k sampling.
+        prompt: Conditioning prompt to start generation from.
     """
     model.eval()
 
     if vocab is not None:
-        start_ids = encode("\n", vocab=vocab)
+        start_ids = encode(prompt, vocab=vocab)
     else:
         # assume GPT-2 encoding
         tokenizer = tiktoken.get_encoding("gpt2")
         start_ids = tokenizer.encode(
-            text="\n", allowed_special={"<|endoftext|>"}
+            text=prompt, allowed_special={"<|endoftext|>"}
         )
     x = torch.tensor(start_ids, dtype=torch.long, device=rank).unsqueeze(dim=0)
 
+    start_time = perf_counter()
     with autocast(
         device_type=x.device.type,
         dtype=torch.float16,
@@ -718,6 +726,8 @@ def generate_text(
             temperature=temperature,
             top_k=top_k,
         )
+    elapsed = perf_counter() - start_time
+    num_new_tokens = gen_tok.shape[1] - x.shape[1]
 
     if vocab is not None:
         generated_text = decode(gen_tok.squeeze(dim=0).tolist(), vocab=vocab)
@@ -725,4 +735,8 @@ def generate_text(
         generated_text = tokenizer.decode(
             tokens=gen_tok.squeeze(dim=0).tolist()
         )
+    logging.info(
+        f"Generated {num_new_tokens} tokens in {elapsed:.2f} s "
+        f"({num_new_tokens / elapsed:.2f} tokens/s)"
+    )
     logging.info(f"Generated text:\n\n{generated_text}")

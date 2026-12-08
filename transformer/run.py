@@ -207,6 +207,7 @@ def run(
             rank=rank,
             temperature=cfg.generation.temperature,
             top_k=cfg.generation.top_k,
+            prompt=cfg.generation.prompt,
         )
 
 

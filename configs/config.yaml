@@ -39,5 +39,6 @@ training:
 
 generation:
   max_new_tokens: 10000
+  prompt: "\n"  # conditioning prompt to start generation from
   temperature: 1.0
   top_k: 200
