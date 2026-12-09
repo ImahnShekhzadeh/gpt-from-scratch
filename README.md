@@ -42,6 +42,36 @@ docker run \
 ```
 Checkpoints and the log file (`run.log`) are written to Hydra's per-run output dir `outputs/<date>/<time>/`; load a checkpoint from there via `model.loading_path=outputs/<date>/<time>/cp_....pt`.
 
+I achieved a mean min validation loss of $1.4708 \pm 0.0051$ across 4 runs with different seed numbers with the following config:
+```
+seed_number = 0  # or any other seed number
+docker run \
+    --shm-size 512m \
+    --rm \
+    --user "$(id -u):$(id -g)" \
+    -v "$(pwd):/app" \
+    --gpus all \
+    -it transformers:1.0.0 \
+    uv run --no-project /app/transformer/run.py hydra.mode=MULTIRUN \
+        model.dropout_rate=0.2 \
+        optim.lr=1e-3 \
+        optim.min_lr=1e-4 \
+        optim.beta_2=0.999 \
+        optim.weight_decay=0.1 \
+        optim.warmup_steps=225 \
+        training.num_steps=2250 \
+        training.seed_number=${seed_number} \
+        training.early_stopping_steps=600 \
+        model.embedding_dim=384 \
+        model.num_heads=6 \
+        model.dim_feedfwd=1536 \
+        training.batch_size=32 \
+        model.block_size=1024 \
+        generation.max_new_tokens=100 \
+        training.log_freq_loss=100
+```
+I achieved the lowest min val loss ($1.4636$) with seed $128$ after $1,800$ steps.
+
 ### OpenWebText
 To run the preprocessing for the OpenWebText dataset, run
 ```
