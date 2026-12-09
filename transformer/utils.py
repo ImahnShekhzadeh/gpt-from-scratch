@@ -739,8 +739,8 @@ def generate_text(
         generated_text = tokenizer.decode(
             tokens=gen_tok.squeeze(dim=0).tolist()
         )
+    logging.info(f"Generated text:\n\n{generated_text}")
     logging.info(
         f"Generated {num_new_tokens} tokens in {elapsed:.2f} s "
         f"({num_new_tokens / elapsed:.2f} tokens/s)"
     )
-    logging.info(f"Generated text:\n\n{generated_text}")
