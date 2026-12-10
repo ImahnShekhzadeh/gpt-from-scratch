@@ -52,7 +52,7 @@ docker run \
     -v "$(pwd):/app" \
     --gpus all \
     -it transformers:1.0.0 \
-    uv run --no-project /app/transformer/run.py hydra.mode=MULTIRUN \
+    uv run --no-project /app/transformer/run.py \
         model.dropout_rate=0.2 \
         optim.lr=1e-3 \
         optim.min_lr=1e-4 \
@@ -70,7 +70,55 @@ docker run \
         generation.max_new_tokens=100 \
         training.log_freq_loss=100
 ```
-I achieved the lowest min val loss ($1.4636$) with seed $128$ after $1,800$ steps.
+I achieved the lowest min val loss ($1.4636$) with seed $128$ after $1,800$ steps. Sampling from this model with the prompt `JULIET` yields the following generated text:
+```
+JULIET:
+There else I mischarge: Emilia, that raised them;
+Therefore we shall have too late the earth;
+And when the matter?
+
+JULIET:
+Go, nurse! thy sways are unto your husband.
+
+Nurse:
+Will you not; thine as this crown your husband.
+
+JULIET:
+Why, my lord! which that do your grace
+May we desert call our vows, back even invery drayance?
+
+Nurse:
+To-morrow?  straight is grief: we have spoken!
+Think you are nurse to craved you.
+
+JULIET:
+Bid that will be gone?
+
+Nurse:
+Faith, in blessed better your knit to him.
+
+JULIET:
+I beseech your uncle, give us forfeits your grace.
+
+Nurse:
+You will join but hide with your business,
+Of the build noble lend at your hands.
+
+JULIET:
+Good morrow! bad! look you, that mark you took.
+I pray thee--
+Well you now, man, daughter me in discreetion,
+And beat leisure in lawful means,
+Are in the times, bad, might forgettion,
+So I will be sorrow'd in her to envy.
+
+JULIET:
+Well I joys of you to come again,
+And your last third give me need my daughter.
+
+Nurse:
+Well, well day?
+```
 
 ### OpenWebText
 To run the preprocessing for the OpenWebText dataset, run
