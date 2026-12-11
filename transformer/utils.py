@@ -495,6 +495,7 @@ def train_and_validate(
                     checkpoint = {
                         "state_dict": deepcopy(model.state_dict()),
                         "optimizer": deepcopy(optimizer.state_dict()),
+                        "lr_scheduler": deepcopy(lr_scheduler.state_dict()),
                         "val_loss": val_loss,
                         "step": step + 1,
                     }
@@ -609,17 +610,23 @@ def load_checkpoint(
     model: nn.Module,
     checkpoint: dict[torch.Tensor, torch.Tensor],
     optimizer: Optional[torch.optim.Optimizer] = None,
+    lr_scheduler: Optional[torch.optim.lr_scheduler.LRScheduler] = None,
 ) -> None:
     """Load an existing checkpoint of the model to continue training.
 
     Args:
         model: NN for which state dict is loaded.
         checkpoint: Checkpoint dictionary.
+        lr_scheduler: Learning rate scheduler.
         optimizer: Optimizer for which state dict is loaded.
     """
     model.load_state_dict(state_dict=checkpoint["state_dict"])
     loading_msg = "=> Checkpoint loaded."
 
+    if lr_scheduler is not None:
+        # load state dict of scheduler prior to that of the optimizer, see
+        # https://docs.pytorch.org/docs/2.15/generated/torch.optim.Optimizer.load_state_dict.html
+        lr_scheduler.load_state_dict(state_dict=checkpoint["lr_scheduler"])
     if optimizer is not None:
         optimizer.load_state_dict(state_dict=checkpoint["optimizer"])
 

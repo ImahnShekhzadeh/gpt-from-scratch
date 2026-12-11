@@ -177,7 +177,6 @@ def run(
         )
 
         if rank in [0, torch.device("cpu")]:
-            # save model and optimizer state dicts
             save_checkpoint(
                 state=checkpoint,
                 filename=os.path.join(
