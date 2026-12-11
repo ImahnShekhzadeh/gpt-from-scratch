@@ -152,6 +152,7 @@ def run(
 
         load_checkpoint(
             model=model,
+            lr_scheduler=scheduler,
             optimizer=optimizer,
             checkpoint=torch.load(
                 cfg.model.loading_path, map_location=map_location
