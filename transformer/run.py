@@ -121,6 +121,26 @@ def run(
         eps=cfg.optim.eps,
     )
 
+    if cfg.training.train:
+        # Initialize scheduler before state dict of optimizer is potentially called, see
+        # the warning on
+        # https://docs.pytorch.org/docs/2.15/generated/torch.optim.lr_scheduler.LRScheduler.html
+        warmup_scheduler = lr_scheduler.LinearLR(
+            optimizer=optimizer,
+            start_factor=cfg.optim.warmup_start_factor,
+            total_iters=cfg.optim.warmup_steps,
+        )
+        cosine_scheduler = lr_scheduler.CosineAnnealingLR(
+            optimizer=optimizer,
+            T_max=cfg.training.num_steps - cfg.optim.warmup_steps,
+            eta_min=cfg.optim.min_lr,
+        )
+        scheduler = lr_scheduler.SequentialLR(
+            optimizer=optimizer,
+            schedulers=[warmup_scheduler, cosine_scheduler],
+            milestones=[cfg.optim.warmup_steps],
+        )
+
     # Set network to train mode:
     model.train()
 
@@ -139,21 +159,6 @@ def run(
         )
 
     if cfg.training.train:
-        warmup_scheduler = lr_scheduler.LinearLR(
-            optimizer=optimizer,
-            start_factor=cfg.optim.warmup_start_factor,
-            total_iters=cfg.optim.warmup_steps,
-        )
-        cosine_scheduler = lr_scheduler.CosineAnnealingLR(
-            optimizer=optimizer,
-            T_max=cfg.training.num_steps - cfg.optim.warmup_steps,
-            eta_min=cfg.optim.min_lr,
-        )
-        scheduler = lr_scheduler.SequentialLR(
-            optimizer=optimizer,
-            schedulers=[warmup_scheduler, cosine_scheduler],
-            milestones=[cfg.optim.warmup_steps],
-        )
         checkpoint = train_and_validate(
             model=model,
             optimizer=optimizer,
