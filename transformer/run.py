@@ -140,6 +140,8 @@ def run(
             schedulers=[warmup_scheduler, cosine_scheduler],
             milestones=[cfg.optim.warmup_steps],
         )
+    else:
+        scheduler = None
 
     # Set network to train mode:
     model.train()
