@@ -348,6 +348,10 @@ def train_and_validate(
         min_val_loss = resume_checkpoint["min_val_loss"]
         steps_since_improvement = resume_checkpoint["steps_since_improvement"]
         start_step = resume_checkpoint["step"]
+        logging.info(
+            f"Resuming training from step {start_step}: Training will be performed "
+            f"until step {num_steps}."
+        )
 
     # for automatic mixed precision (AMP):
     scaler = GradScaler(enabled=use_amp)
@@ -392,7 +396,9 @@ def train_and_validate(
                 console=console, show_path=False, omit_repeated_times=False
             )
         )
-    task_id = progress.add_task("training", completed=start_step, total=num_steps)
+    task_id = progress.add_task(
+        "training", completed=start_step, total=num_steps
+    )
 
     for step in range(start_step, num_steps):
         model.train()
