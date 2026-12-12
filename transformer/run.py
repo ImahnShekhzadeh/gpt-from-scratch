@@ -27,7 +27,6 @@ from utils import (
     load_checkpoint,
     load_datasets,
     log_parameter_table,
-    save_checkpoint,
     setup,
     train_and_validate,
     use_compact_log_format,
@@ -165,7 +164,7 @@ def run(
         )
 
     if cfg.training.train:
-        checkpoint = train_and_validate(
+        train_and_validate(
             model=model,
             optimizer=optimizer,
             resume_checkpoint=loaded_checkpoint,
@@ -176,21 +175,13 @@ def run(
             block_size=cfg.model.block_size,
             rank=rank,
             use_amp=cfg.training.use_amp,
+            saving_dir_cp=output_dir,
             lr_scheduler=scheduler,
             log_freq_loss=cfg.training.log_freq_loss,
             max_norm=cfg.optim.max_norm,
             wandb_logging=wandb_logging,
             early_stopping_steps=cfg.training.early_stopping_steps,
         )
-
-        if rank in [0, torch.device("cpu")]:
-            save_checkpoint(
-                state=checkpoint,
-                filename=os.path.join(
-                    output_dir,
-                    "cp.pt",
-                ),
-            )
 
     # destroy process group if DDP was used (for clean exit)
     if cfg.training.use_ddp:
@@ -199,16 +190,7 @@ def run(
     if rank in [0, torch.device("cpu")]:
         if wandb_logging:
             wandb.finish()
-
-        if cfg.training.train:
-            # load checkpoint with lowest validation loss for final evaluation;
-            # device does not need to be specified, since the checkpoint will
-            # be loaded on the CPU or GPU with ID 0 depending on where the
-            # checkpoint was saved
-            load_checkpoint(model=model, checkpoint=checkpoint)
-
         model.eval()
-
         generate_text(
             model=model,
             vocab=vocab,

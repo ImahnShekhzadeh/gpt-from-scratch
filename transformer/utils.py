@@ -300,13 +300,14 @@ def train_and_validate(
     block_size: int,
     rank: int | torch.device,
     use_amp: bool,
+    saving_dir_cp: str,
     resume_checkpoint: Dict | None = None,
     lr_scheduler: Optional[torch.optim.lr_scheduler.LRScheduler] = None,
     log_freq_loss: int = 100,
     max_norm: Optional[float] = None,
     wandb_logging: bool = False,
     early_stopping_steps: Optional[int] = None,
-) -> Dict:
+) -> None:
     """
     Train and validate the model.
 
@@ -320,6 +321,7 @@ def train_and_validate(
         block_size: Maximum context length.
         rank: Device on which the code is executed.
         use_amp: Whether to use automatic mixed precision.
+        saving_dir_cp: Saving dir for the checkpoint.
         resume_checkpoint: Checkpoint from which training resumes.
         lr_scheduler: Learning rate scheduler.
         log_freq_loss: Frequency at which to log the loss.
@@ -329,9 +331,6 @@ def train_and_validate(
             improved over the best (min) val loss within this many steps;
             None disables early stopping. The decision is made on rank 0
             (or the single process) and broadcast to all ranks in DDP.
-
-    Returns:
-        checkpoint: Checkpoint of the model.
     """
 
     # loss function:
@@ -544,8 +543,15 @@ def train_and_validate(
             start_time=start_time,
             device=rank,
         )
-
-    return checkpoint
+        save_checkpoint(
+            state=checkpoint,
+            filename=os.path.join(saving_dir_cp, "cp.pt"),
+        )
+        # load checkpoint with lowest validation loss for subsequent text generation;
+        # the device does not need to be specified, since the checkpoint
+        # will be loaded on the CPU or GPU with ID 0 depending on where the
+        # checkpoint was saved
+        load_checkpoint(model=model, checkpoint=checkpoint)
 
 
 def start_timer(device: torch.device | int) -> float:
@@ -620,7 +626,7 @@ def end_timer_and_log(
 
 def load_checkpoint(
     model: nn.Module,
-    checkpoint: dict[torch.Tensor, torch.Tensor],
+    checkpoint: dict,
     optimizer: Optional[torch.optim.Optimizer] = None,
     lr_scheduler: Optional[torch.optim.lr_scheduler.LRScheduler] = None,
 ) -> None:
