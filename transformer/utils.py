@@ -558,11 +558,20 @@ def train_and_validate(
             )
             checkpoint = resume_checkpoint
 
-        # load checkpoint with lowest validation loss for subsequent text generation;
-        # the device does not need to be specified, since the checkpoint
-        # will be loaded on the CPU or GPU with ID 0 depending on where the
-        # checkpoint was saved
-        load_checkpoint(model=model, checkpoint=checkpoint)
+        if checkpoint is not None:
+            # Load checkpoint with lowest validation loss for subsequent text generation
+            # if a checkpoint is available. A checkpoint is unavailable if
+            # `resume_checkpoint = None` (i.e. no checkpoint is provided to resume
+            # training from) and `num_steps < log_freq_loss`. The device does not need
+            # to be specified, since the checkpoint will be loaded on the CPU or GPU
+            # with ID 0 depending on where the checkpoint was saved.
+            load_checkpoint(model=model, checkpoint=checkpoint)
+        else:
+            logging.warning(
+                f"Please double-check the values for `cfg.num_steps` ({num_steps}) and "
+                f"`cfg.training.log_freq_loss` ({log_freq_loss}), it seems the former "
+                f"is smaller than the latter. Hence, no checkpoint was saved."
+            )
 
 
 def start_timer(device: torch.device | int) -> float:
