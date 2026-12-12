@@ -568,9 +568,10 @@ def train_and_validate(
             load_checkpoint(model=model, checkpoint=checkpoint)
         else:
             logging.warning(
-                f"Please double-check the values for `cfg.num_steps` ({num_steps}) and "
-                f"`cfg.training.log_freq_loss` ({log_freq_loss}), it seems the former "
-                f"is smaller than the latter. Hence, no checkpoint was saved."
+                f"Please double-check the values for `cfg.training.num_steps` "
+                f"({num_steps}) and `cfg.training.log_freq_loss` ({log_freq_loss}), "
+                f"it seems the former is smaller than the latter. Hence, no checkpoint "
+                f"was saved."
             )
 
 
