@@ -321,13 +321,9 @@ def train_and_validate(
         rank: Device on which the code is executed.
         use_amp: Whether to use automatic mixed precision.
         resume_checkpoint: Checkpoint from which training resumes.
-        train_loader: Dataloader for the training set.
-        val_loader: Dataloader for the validation set.
         lr_scheduler: Learning rate scheduler.
         log_freq_loss: Frequency at which to log the loss.
         max_norm: Maximum norm of the gradients.
-        world_size: Number of processes participating in the job. Used to get
-            the number of iterations correctly in a DDP setup.
         wandb_logging: API key for Weights & Biases.
         early_stopping_steps: Stop training if the mean val loss has not
             improved over the best (min) val loss within this many steps;
