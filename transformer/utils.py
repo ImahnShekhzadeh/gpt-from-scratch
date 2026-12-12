@@ -497,7 +497,9 @@ def train_and_validate(
                         "optimizer": deepcopy(optimizer.state_dict()),
                         "lr_scheduler": deepcopy(lr_scheduler.state_dict()),
                         "val_loss": val_loss,
+                        "min_val_loss": min_val_loss,
                         "step": step + 1,
+                        "steps_since_improvement": steps_since_improvement,
                     }
                 else:
                     steps_since_improvement += log_freq_loss
