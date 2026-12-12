@@ -351,6 +351,7 @@ def train_and_validate(
             f"Resuming training from step {start_step}: Training will be performed "
             f"until step {num_steps}."
         )
+    initial_min_val_loss = min_val_loss
 
     # for automatic mixed precision (AMP):
     scaler = GradScaler(enabled=use_amp)
@@ -543,10 +544,20 @@ def train_and_validate(
             start_time=start_time,
             device=rank,
         )
-        save_checkpoint(
-            state=checkpoint,
-            filename=os.path.join(saving_dir_cp, "cp.pt"),
-        )
+        if min_val_loss < initial_min_val_loss:
+            save_checkpoint(
+                state=checkpoint,
+                filename=os.path.join(saving_dir_cp, "cp.pt"),
+            )
+        else:
+            # if `resume_checkpoint` is provided, it is possible that `min_val_loss`
+            # did not improve
+            logging.warning(
+                "Validation loss did not improve from previous best. No checkpoint for "
+                "minimum validation loss was saved."
+            )
+            checkpoint = resume_checkpoint
+
         # load checkpoint with lowest validation loss for subsequent text generation;
         # the device does not need to be specified, since the checkpoint
         # will be loaded on the CPU or GPU with ID 0 depending on where the
