@@ -392,7 +392,7 @@ def train_and_validate(
                 console=console, show_path=False, omit_repeated_times=False
             )
         )
-    task_id = progress.add_task("training", total=num_steps)
+    task_id = progress.add_task("training", completed=start_step, total=num_steps)
 
     for step in range(start_step, num_steps):
         model.train()
