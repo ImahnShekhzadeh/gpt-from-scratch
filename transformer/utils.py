@@ -293,7 +293,6 @@ def broadcast_stop_flag(stop_now: bool, rank: int | torch.device) -> bool:
 def train_and_validate(
     model: nn.Module,
     optimizer: torch.optim.Optimizer,
-    resume_checkpoint: Dict | None,
     num_steps: int,
     batch_size: int,
     train_data: Tensor,
@@ -301,6 +300,7 @@ def train_and_validate(
     block_size: int,
     rank: int | torch.device,
     use_amp: bool,
+    resume_checkpoint: Dict | None = None,
     lr_scheduler: Optional[torch.optim.lr_scheduler.LRScheduler] = None,
     log_freq_loss: int = 100,
     max_norm: Optional[float] = None,
@@ -313,7 +313,6 @@ def train_and_validate(
     Args:
         model: Model to train.
         optimizer: Optimizer to use.
-        resume_checkpoint: Checkpoint from which training resumes.
         num_steps: Number of iterations to train.
         batch_size: Batch size.
         train_data: Training data.
@@ -321,6 +320,7 @@ def train_and_validate(
         block_size: Maximum context length.
         rank: Device on which the code is executed.
         use_amp: Whether to use automatic mixed precision.
+        resume_checkpoint: Checkpoint from which training resumes.
         train_loader: Dataloader for the training set.
         val_loader: Dataloader for the validation set.
         lr_scheduler: Learning rate scheduler.
