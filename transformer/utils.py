@@ -305,7 +305,7 @@ def train_and_validate(
     max_norm: Optional[float] = None,
     wandb_logging: bool = False,
     early_stopping_steps: Optional[int] = None,
-) -> Dict[torch.Tensor, torch.Tensor]:
+) -> Dict:
     """
     Train and validate the model.
 
