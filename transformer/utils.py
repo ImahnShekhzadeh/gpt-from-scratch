@@ -623,15 +623,14 @@ def load_checkpoint(
         optimizer: Optimizer for which state dict is loaded.
     """
     model.load_state_dict(state_dict=checkpoint["state_dict"])
-    loading_msg = "=> Checkpoint loaded."
-
     if lr_scheduler is not None:
         # load state dict of scheduler prior to that of the optimizer, see
         # https://docs.pytorch.org/docs/2.15/generated/torch.optim.Optimizer.load_state_dict.html
         lr_scheduler.load_state_dict(state_dict=checkpoint["lr_scheduler"])
     if optimizer is not None:
         optimizer.load_state_dict(state_dict=checkpoint["optimizer"])
-
+    
+    loading_msg = "=> Checkpoint loaded."
     if "epoch" in checkpoint:
         loading_msg += f" It had been saved at epoch {checkpoint['epoch']}."
     elif "step" in checkpoint:
@@ -639,10 +638,6 @@ def load_checkpoint(
 
     if "val_loss" in checkpoint:
         loading_msg += f" Validation loss: {checkpoint['val_loss']:.4f}."
-    if "val_acc" in checkpoint:
-        loading_msg += (
-            f" Validation accuracy: {100 * checkpoint['val_acc']:.2f} %."
-        )
     logging.info(loading_msg)
 
 
