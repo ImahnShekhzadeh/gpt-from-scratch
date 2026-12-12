@@ -146,25 +146,29 @@ def run(
     # Set network to train mode:
     model.train()
 
-    if cfg.model.loading_path is not None:
+    if cfg.model.loading_path is None:
+        loaded_checkpoint = None
+    else:
         if rank == torch.device("cpu"):
             map_location = {"cuda:0": "cpu"}
         else:
             map_location = {"cuda:0": f"cuda:{rank}"}
 
+        loaded_checkpoint = torch.load(
+            cfg.model.loading_path, map_location=map_location
+        )
         load_checkpoint(
             model=model,
             lr_scheduler=scheduler,
             optimizer=optimizer,
-            checkpoint=torch.load(
-                cfg.model.loading_path, map_location=map_location
-            ),
+            checkpoint=loaded_checkpoint,
         )
 
     if cfg.training.train:
         checkpoint = train_and_validate(
             model=model,
             optimizer=optimizer,
+            resume_checkpoint=loaded_checkpoint,
             num_steps=cfg.training.num_steps,
             batch_size=cfg.training.batch_size,
             train_data=train_data,

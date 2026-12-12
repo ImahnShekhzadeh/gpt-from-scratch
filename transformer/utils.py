@@ -293,6 +293,7 @@ def broadcast_stop_flag(stop_now: bool, rank: int | torch.device) -> bool:
 def train_and_validate(
     model: nn.Module,
     optimizer: torch.optim.Optimizer,
+    resume_checkpoint: Dict | None,
     num_steps: int,
     batch_size: int,
     train_data: Tensor,
@@ -312,6 +313,7 @@ def train_and_validate(
     Args:
         model: Model to train.
         optimizer: Optimizer to use.
+        resume_checkpoint: Checkpoint from which training resumes.
         num_steps: Number of iterations to train.
         batch_size: Batch size.
         train_data: Training data.
@@ -341,9 +343,15 @@ def train_and_validate(
 
     # auxiliary variables:
     train_losses, val_losses = [], []
-    min_val_loss = float("inf")
-    steps_since_improvement = 0
     stop_now = False
+    if resume_checkpoint is None:
+        min_val_loss = float("inf")
+        steps_since_improvement = 0
+        start_step = 0
+    else:
+        min_val_loss = resume_checkpoint["min_val_loss"]
+        steps_since_improvement = resume_checkpoint["steps_since_improvement"]
+        start_step = resume_checkpoint["step"]
 
     # for automatic mixed precision (AMP):
     scaler = GradScaler(enabled=use_amp)
@@ -390,7 +398,7 @@ def train_and_validate(
         )
     task_id = progress.add_task("training", total=num_steps)
 
-    for step in range(num_steps):
+    for step in range(start_step, num_steps):
         model.train()
 
         X, Y = get_batch(
@@ -629,7 +637,7 @@ def load_checkpoint(
         lr_scheduler.load_state_dict(state_dict=checkpoint["lr_scheduler"])
     if optimizer is not None:
         optimizer.load_state_dict(state_dict=checkpoint["optimizer"])
-    
+
     loading_msg = "=> Checkpoint loaded."
     if "epoch" in checkpoint:
         loading_msg += f" It had been saved at epoch {checkpoint['epoch']}."
