@@ -6,7 +6,6 @@ and can be overridden from the CLI, e.g.
 `uv run --no-project transformer/run.py training.batch_size=64`.
 """
 import logging
-import os
 from datetime import datetime as dt
 
 import hydra
