@@ -157,6 +157,16 @@ def check_options(cfg: DictConfig) -> None:
             raise ValueError(
                 f"The number of warmup steps cannot be {cfg.optim.warmup_steps}!"
             )
+        if (
+            not 0
+            <= cfg.training.additional_checkpoints
+            <= cfg.training.num_steps
+        ):
+            raise ValueError(
+                "'training.additional_checkpoints' must be between 0 and "
+                f"'training.num_steps' ({cfg.training.num_steps}), but is "
+                f"{cfg.training.additional_checkpoints}."
+            )
         assert (
             cfg.training.num_steps > 0
         ), "Number of steps should be greater than 0 when training."
@@ -304,6 +314,7 @@ def train_and_validate(
     resume_checkpoint: Dict | None = None,
     lr_scheduler: Optional[torch.optim.lr_scheduler.LRScheduler] = None,
     log_freq_loss: int = 100,
+    additional_checkpoints: int = 0,
     max_norm: Optional[float] = None,
     wandb_logging: bool = False,
     early_stopping_steps: Optional[int] = None,
@@ -325,6 +336,10 @@ def train_and_validate(
         resume_checkpoint: Checkpoint from which training resumes.
         lr_scheduler: Learning rate scheduler.
         log_freq_loss: Frequency at which to log the loss.
+        additional_checkpoints: Number of extra checkpoints saved evenly
+            spaced over the log steps as "cp_step_<step>.pt" (in addition to
+            the best-val "cp.pt"); 0 disables them. If `num_steps <
+            log_freq_loss`, no log step occurs and no checkpoints are saved.
         max_norm: Maximum norm of the gradients.
         wandb_logging: API key for Weights & Biases.
         early_stopping_steps: Stop training if the mean val loss has not
@@ -515,6 +530,26 @@ def train_and_validate(
                     early_stopping_steps is not None
                     and steps_since_improvement >= early_stopping_steps
                 )
+
+                if additional_checkpoints >= 1 and (
+                    (step + 1) % (num_steps // additional_checkpoints) == 0
+                ):
+                    save_checkpoint(
+                        state={
+                            "state_dict": deepcopy(model.state_dict()),
+                            "optimizer": deepcopy(optimizer.state_dict()),
+                            "lr_scheduler": deepcopy(
+                                lr_scheduler.state_dict()
+                            ),
+                            "val_loss": val_loss,
+                            "min_val_loss": min_val_loss,
+                            "step": step + 1,
+                            "steps_since_improvement": steps_since_improvement,
+                        },
+                        filename=os.path.join(
+                            saving_dir_cp, f"cp_step_{step + 1}.pt"
+                        ),
+                    )
 
             # reset losses on all ranks:
             train_losses, val_losses = [], []
