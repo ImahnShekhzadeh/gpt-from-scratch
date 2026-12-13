@@ -550,12 +550,14 @@ def train_and_validate(
                 filename=os.path.join(saving_dir_cp, "cp.pt"),
             )
         else:
-            # if `resume_checkpoint` is provided, it is possible that `min_val_loss`
-            # did not improve
-            logging.warning(
-                "Validation loss did not improve from previous best. No checkpoint for "
-                "minimum validation loss was saved."
-            )
+            # If `resume_checkpoint` is provided, it is possible that `min_val_loss`
+            # did not improve. Otherwise, `min_val_loss` was not computed, as
+            # `num_steps < log_freq_loss`.
+            if resume_checkpoint is not None:
+                logging.warning(
+                    "Validation loss did not improve from previous best. No checkpoint "
+                    "for minimum validation loss was saved."
+                )
             checkpoint = resume_checkpoint
 
         if checkpoint is not None:
