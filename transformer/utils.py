@@ -153,7 +153,7 @@ def check_options(cfg: DictConfig) -> None:
         f"(exclusive), but is {cfg.model.dropout_rate}."
     )
     if cfg.training.train:
-        if cfg.optim.warmup_steps <= 0:
+        if cfg.optim.warmup_steps < 0:
             raise ValueError(
                 f"The number of warmup steps cannot be {cfg.optim.warmup_steps}!"
             )

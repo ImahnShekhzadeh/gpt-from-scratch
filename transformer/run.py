@@ -123,6 +123,8 @@ def run(
         # Initialize scheduler before state dict of optimizer is potentially called, see
         # the warning on
         # https://docs.pytorch.org/docs/2.15/generated/torch.optim.lr_scheduler.LRScheduler.html
+        if cfg.optim.warmup_steps == 0:
+            logging.info("Skipping linear warmup of the learning rate.")
         warmup_scheduler = lr_scheduler.LinearLR(
             optimizer=optimizer,
             start_factor=cfg.optim.warmup_start_factor,
