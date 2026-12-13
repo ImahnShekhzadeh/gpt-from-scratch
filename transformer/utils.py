@@ -356,9 +356,6 @@ def train_and_validate(
     # for automatic mixed precision (AMP):
     scaler = GradScaler(enabled=use_amp)
 
-    # start timing:
-    start_time = start_timer(device=rank)
-
     console = Console()
     show_progress = rank in [0, torch.device("cpu")]
     if show_progress:
@@ -400,6 +397,7 @@ def train_and_validate(
         "training", completed=start_step, total=num_steps
     )
 
+    start_time = start_timer(device=rank)
     for step in range(start_step, num_steps):
         model.train()
 
