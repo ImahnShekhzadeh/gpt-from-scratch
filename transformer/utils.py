@@ -550,10 +550,16 @@ def train_and_validate(
                 filename=os.path.join(saving_dir_cp, "cp.pt"),
             )
         else:
-            # If `resume_checkpoint` is provided, it is possible that `min_val_loss`
-            # did not improve. Otherwise, `min_val_loss` was not computed, as
-            # `num_steps < log_freq_loss`.
-            if resume_checkpoint is not None:
+            if resume_checkpoint is None:
+                # `min_val_loss` was not computed, as `num_steps < log_freq_loss`
+                logging.warning(
+                    f"Please double-check the values for `cfg.training.num_steps` "
+                    f"({num_steps}) and `cfg.training.log_freq_loss` ({log_freq_loss})"
+                    f", it seems the former is smaller than the latter. Hence, no "
+                    f"checkpoint was saved."
+                )
+            else:
+                # `min_val_loss` did not improve during resumed training
                 logging.warning(
                     "Validation loss did not improve from previous best. No checkpoint "
                     "for minimum validation loss was saved."
@@ -568,13 +574,6 @@ def train_and_validate(
             # to be specified, since the checkpoint will be loaded on the CPU or GPU
             # with ID 0 depending on where the checkpoint was saved.
             load_checkpoint(model=model, checkpoint=checkpoint)
-        else:
-            logging.warning(
-                f"Please double-check the values for `cfg.training.num_steps` "
-                f"({num_steps}) and `cfg.training.log_freq_loss` ({log_freq_loss}), "
-                f"it seems the former is smaller than the latter. Hence, no checkpoint "
-                f"was saved."
-            )
 
 
 def start_timer(device: torch.device | int) -> float:
