@@ -155,6 +155,12 @@ docker run \
     uv run --no-project /app/transformer/run.py training.train=false model.loading_path=<loading_path>
 ```
 
+### Resume training
+To resume training, pass `model.loading_path=<path>`.
+
+Currently, when loading a checkpoint, the learning rate scheduler (linear warmup + cosine annealing) sets `T_max` to the value from the checkpoint.
+Thus, do not increase the number of steps when continuing training.
+
 ### Optimization
 The code uses a linear warmup of the learning rate to `cfg.optim.lr` in `cfg.optim.warmup_steps` with `cfg.warmup_start_factor`, and then cosine anneals it to `cfg.optim.min_lr`.
 
