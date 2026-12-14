@@ -161,6 +161,11 @@ To resume training, pass `model.loading_path=<path>`.
 Currently, when loading a checkpoint, the learning rate scheduler (linear warmup + cosine annealing) sets `T_max` to the value from the checkpoint.
 Thus, do not increase the number of steps when continuing training.
 
+### Checkpoints
+During training, the checkpoint `cp.pt` corresponding to the lowest validation loss is saved (rank 0 only). Additionally, with `training.checkpoint_freq=N`, a checkpoint `cp_step_<step>.pt` is saved every `N` steps, independently of logging (`null`, the default, disables it). Every checkpoint stores the model, optimizer, lr scheduler and step/early-stopping state, so any of them can be used to resume training via `model.loading_path`.
+
+The stored validation loss is the mean over the last `log_freq_loss` validation batches (one validation batch per step); for a `cp_step_<step>.pt` saved before the first log step, it is `null`.
+
 ### Optimization
 The code uses a linear warmup of the learning rate to `cfg.optim.lr` in `cfg.optim.warmup_steps` with `cfg.warmup_start_factor`, and then cosine anneals it to `cfg.optim.min_lr`.
 
