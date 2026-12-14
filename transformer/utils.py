@@ -333,10 +333,11 @@ def train_and_validate(
         lr_scheduler: Learning rate scheduler.
         log_freq_loss: Frequency at which to log the loss.
         num_checkpoints: Total number of checkpoints saved, including the
-            best-val "cp.pt"; the remaining ones are saved evenly spaced
-            over the log steps as "cp_step_<step>.pt" (the final step is never
-            saved); 1 = only "cp.pt". If `num_steps < log_freq_loss`, no log
-            step occurs and no checkpoints are saved.
+            best-val "cp.pt"; the remaining ones are saved every
+            `num_steps // num_checkpoints` steps as "cp_step_<step>.pt",
+            independently of logging (the final step is never saved);
+            1 = only "cp.pt". If `num_steps < log_freq_loss`, no checkpoints
+            are saved.
         max_norm: Maximum norm of the gradients.
         wandb_logging: API key for Weights & Biases.
         early_stopping_steps: Stop training if the mean val loss has not
@@ -351,6 +352,17 @@ def train_and_validate(
     # auxiliary variables:
     train_losses, val_losses = [], []
     stop_now = False
+    last_val_loss = (
+        None  # val loss of the last log step (None before the first)
+    )
+    # additional checkpoints are saved every `num_steps // num_checkpoints`
+    # steps, independently of logging; never at the final step, and not at all
+    # when no log step occurs (num_steps < log_freq_loss):
+    cp_interval = (
+        num_steps // num_checkpoints
+        if num_checkpoints >= 2 and num_steps >= log_freq_loss
+        else None
+    )
     if resume_checkpoint is None:
         min_val_loss = float("inf")
         steps_since_improvement = 0
@@ -470,6 +482,26 @@ def train_and_validate(
 
         progress.update(task_id, advance=1)
 
+        # save an additional checkpoint (rank 0 only), independently of logging:
+        if (
+            cp_interval is not None
+            and (step + 1) % cp_interval == 0
+            and step + 1 < num_steps  # never save at the final step
+            and rank in [0, torch.device("cpu")]
+        ):
+            save_checkpoint(
+                state={
+                    "state_dict": deepcopy(model.state_dict()),
+                    "optimizer": deepcopy(optimizer.state_dict()),
+                    "lr_scheduler": deepcopy(lr_scheduler.state_dict()),
+                    "val_loss": last_val_loss,
+                    "min_val_loss": min_val_loss,
+                    "step": step + 1,
+                    "steps_since_improvement": steps_since_improvement,
+                },
+                filename=os.path.join(saving_dir_cp, f"cp_step_{step + 1}.pt"),
+            )
+
         # log train and val losses:
         if (step + 1) % log_freq_loss == 0:
             if rank in [0, torch.device("cpu")]:
@@ -478,6 +510,7 @@ def train_and_validate(
                 # `torch.load(..., weights_only=True)`:
                 train_loss = float(np.mean(train_losses))
                 val_loss = float(np.mean(val_losses))
+                last_val_loss = val_loss
                 # repaint the bar in place at each log step:
                 progress.update(task_id, refresh=True)
                 # green on a meaningfully new best (min) val loss, red if
@@ -527,28 +560,6 @@ def train_and_validate(
                     early_stopping_steps is not None
                     and steps_since_improvement >= early_stopping_steps
                 )
-
-                if (
-                    num_checkpoints >= 2
-                    and step + 1 < num_steps  # never save at the final step
-                    and (step + 1) % (num_steps // num_checkpoints) == 0
-                ):
-                    save_checkpoint(
-                        state={
-                            "state_dict": deepcopy(model.state_dict()),
-                            "optimizer": deepcopy(optimizer.state_dict()),
-                            "lr_scheduler": deepcopy(
-                                lr_scheduler.state_dict()
-                            ),
-                            "val_loss": val_loss,
-                            "min_val_loss": min_val_loss,
-                            "step": step + 1,
-                            "steps_since_improvement": steps_since_improvement,
-                        },
-                        filename=os.path.join(
-                            saving_dir_cp, f"cp_step_{step + 1}.pt"
-                        ),
-                    )
 
             # reset losses on all ranks:
             train_losses, val_losses = [], []
@@ -706,7 +717,7 @@ def load_checkpoint(
     elif "step" in checkpoint:
         loading_msg += f" It had been saved at step {checkpoint['step']}."
 
-    if "val_loss" in checkpoint:
+    if checkpoint.get("val_loss") is not None:
         loading_msg += f" Validation loss: {checkpoint['val_loss']:.4f}."
     logging.info(loading_msg)
 
@@ -719,7 +730,7 @@ def save_checkpoint(state: Dict, filename: str = "my_checkpoint.pt") -> None:
         filename: The name of the checkpoint.
     """
     log_msg = f"=> Saving checkpoint '{filename}' "
-    if "val_loss" in state:
+    if state.get("val_loss") is not None:
         log_msg += (
             f"corresponding to a validation loss of {state['val_loss']:.4f} "
         )
