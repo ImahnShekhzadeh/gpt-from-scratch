@@ -338,7 +338,8 @@ def train_and_validate(
         log_freq_loss: Frequency at which to log the loss.
         additional_checkpoints: Number of extra checkpoints saved evenly
             spaced over the log steps as "cp_step_<step>.pt" (in addition to
-            the best-val "cp.pt"); 0 disables them. If `num_steps <
+            the best-val "cp.pt"); the final step is never saved, so up to
+            this many are saved; 0 disables them. If `num_steps <
             log_freq_loss`, no log step occurs and no checkpoints are saved.
         max_norm: Maximum norm of the gradients.
         wandb_logging: API key for Weights & Biases.
@@ -531,8 +532,10 @@ def train_and_validate(
                     and steps_since_improvement >= early_stopping_steps
                 )
 
-                if additional_checkpoints >= 1 and (
-                    (step + 1) % (num_steps // additional_checkpoints) == 0
+                if (
+                    additional_checkpoints >= 1
+                    and step + 1 < num_steps  # never save at the final step
+                    and (step + 1) % (num_steps // additional_checkpoints) == 0
                 ):
                     save_checkpoint(
                         state={

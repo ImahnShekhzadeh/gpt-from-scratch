@@ -34,7 +34,7 @@ training:
   num_workers: 4
   compile_mode: "default"  # mode for `torch.compile`; null = no compilation
   log_freq_loss: 100
-  additional_checkpoints: 0  # number of extra checkpoints saved evenly spaced over the log steps (as cp_step_<step>.pt, next to the best-val cp.pt); 0 = only cp.pt. If num_steps < log_freq_loss, no checkpoints are saved at all
+  additional_checkpoints: 0  # up to this many extra checkpoints saved evenly spaced over the log steps (as cp_step_<step>.pt, next to the best-val cp.pt; the final step is never saved); 0 = only cp.pt. If num_steps < log_freq_loss, no checkpoints are saved at all
   early_stopping_steps: null  # stop training if the mean val loss has not improved over the best (min) val loss within this many steps; null = disabled
   wandb__api_key: null  # W&B API key; null = no W&B logging
 
