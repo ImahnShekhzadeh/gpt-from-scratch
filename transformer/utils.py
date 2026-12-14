@@ -157,15 +157,11 @@ def check_options(cfg: DictConfig) -> None:
             raise ValueError(
                 f"The number of warmup steps cannot be {cfg.optim.warmup_steps}!"
             )
-        if (
-            not 0
-            <= cfg.training.additional_checkpoints
-            <= cfg.training.num_steps
-        ):
+        if not 1 <= cfg.training.num_checkpoints <= cfg.training.num_steps:
             raise ValueError(
-                "'training.additional_checkpoints' must be between 0 and "
+                "'training.num_checkpoints' must be between 1 and "
                 f"'training.num_steps' ({cfg.training.num_steps}), but is "
-                f"{cfg.training.additional_checkpoints}."
+                f"{cfg.training.num_checkpoints}."
             )
         assert (
             cfg.training.num_steps > 0
@@ -314,7 +310,7 @@ def train_and_validate(
     resume_checkpoint: Dict | None = None,
     lr_scheduler: Optional[torch.optim.lr_scheduler.LRScheduler] = None,
     log_freq_loss: int = 100,
-    additional_checkpoints: int = 0,
+    num_checkpoints: int = 1,
     max_norm: Optional[float] = None,
     wandb_logging: bool = False,
     early_stopping_steps: Optional[int] = None,
@@ -336,11 +332,11 @@ def train_and_validate(
         resume_checkpoint: Checkpoint from which training resumes.
         lr_scheduler: Learning rate scheduler.
         log_freq_loss: Frequency at which to log the loss.
-        additional_checkpoints: Number of extra checkpoints saved evenly
-            spaced over the log steps as "cp_step_<step>.pt" (in addition to
-            the best-val "cp.pt"); the final step is never saved, so up to
-            this many are saved; 0 disables them. If `num_steps <
-            log_freq_loss`, no log step occurs and no checkpoints are saved.
+        num_checkpoints: Total number of checkpoints saved, including the
+            best-val "cp.pt"; the remaining ones are saved evenly spaced
+            over the log steps as "cp_step_<step>.pt" (the final step is never
+            saved); 1 = only "cp.pt". If `num_steps < log_freq_loss`, no log
+            step occurs and no checkpoints are saved.
         max_norm: Maximum norm of the gradients.
         wandb_logging: API key for Weights & Biases.
         early_stopping_steps: Stop training if the mean val loss has not
@@ -533,9 +529,9 @@ def train_and_validate(
                 )
 
                 if (
-                    additional_checkpoints >= 1
+                    num_checkpoints >= 2
                     and step + 1 < num_steps  # never save at the final step
-                    and (step + 1) % (num_steps // additional_checkpoints) == 0
+                    and (step + 1) % (num_steps // num_checkpoints) == 0
                 ):
                     save_checkpoint(
                         state={

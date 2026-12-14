@@ -182,7 +182,7 @@ def run(
             max_norm=cfg.optim.max_norm,
             wandb_logging=wandb_logging,
             early_stopping_steps=cfg.training.early_stopping_steps,
-            additional_checkpoints=cfg.training.additional_checkpoints,
+            num_checkpoints=cfg.training.num_checkpoints,
         )
 
     # destroy process group if DDP was used (for clean exit)
