@@ -485,6 +485,7 @@ def train_and_validate(
                     "optimizer": deepcopy(optimizer.state_dict()),
                     "lr_scheduler": deepcopy(lr_scheduler.state_dict()),
                     "val_loss": last_val_loss,
+                    "log_freq_loss": log_freq_loss,
                     "min_val_loss": min_val_loss,
                     "step": step + 1,
                     "steps_since_improvement": steps_since_improvement,
@@ -540,6 +541,7 @@ def train_and_validate(
                         "optimizer": deepcopy(optimizer.state_dict()),
                         "lr_scheduler": deepcopy(lr_scheduler.state_dict()),
                         "val_loss": val_loss,
+                        "log_freq_loss": log_freq_loss,
                         "min_val_loss": min_val_loss,
                         "step": step + 1,
                         "steps_since_improvement": steps_since_improvement,
@@ -708,7 +710,13 @@ def load_checkpoint(
         loading_msg += f" It had been saved at step {checkpoint['step']}."
 
     if checkpoint.get("val_loss") is not None:
-        loading_msg += f" Validation loss: {checkpoint['val_loss']:.4f}."
+        loading_msg += f" Validation loss: {checkpoint['val_loss']:.4f}"
+        if checkpoint.get("log_freq_loss") is not None:
+            loading_msg += (
+                " (the mean over the last "
+                f"{checkpoint['log_freq_loss']} validation batches)"
+            )
+        loading_msg += "."
     logging.info(loading_msg)
 
 
