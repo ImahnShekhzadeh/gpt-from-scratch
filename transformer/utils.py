@@ -351,17 +351,16 @@ def train_and_validate(
     # auxiliary variables:
     train_losses, val_losses = [], []
     stop_now = False
-    last_val_loss = (
-        None  # val loss of the last log step (None before the first)
-    )
     if resume_checkpoint is None:
         min_val_loss = float("inf")
         steps_since_improvement = 0
         start_step = 0
+        last_val_loss = None
     else:
         min_val_loss = resume_checkpoint["min_val_loss"]
         steps_since_improvement = resume_checkpoint["steps_since_improvement"]
         start_step = resume_checkpoint["step"]
+        last_val_loss = resume_checkpoint.get("val_loss")
         logging.info(
             f"Resuming training from step {start_step}: Training will be performed "
             f"until step {num_steps}."
@@ -473,6 +472,17 @@ def train_and_validate(
 
         progress.update(task_id, advance=1)
 
+        # plain Python floats (not numpy scalars), so that checkpoints
+        # contain only tensors and primitives and can be loaded with
+        # `torch.load(..., weights_only=True)`:
+        if (step + 1) % log_freq_loss == 0 and rank in [
+            0,
+            torch.device("cpu"),
+        ]:
+            train_loss = float(np.mean(train_losses))
+            val_loss = float(np.mean(val_losses))
+            last_val_loss = val_loss
+
         # save an additional checkpoint (rank 0 only), independently of logging:
         if (
             checkpoint_freq is not None
@@ -496,12 +506,6 @@ def train_and_validate(
         # log train and val losses:
         if (step + 1) % log_freq_loss == 0:
             if rank in [0, torch.device("cpu")]:
-                # plain Python floats (not numpy scalars), so that checkpoints
-                # contain only tensors and primitives and can be loaded with
-                # `torch.load(..., weights_only=True)`:
-                train_loss = float(np.mean(train_losses))
-                val_loss = float(np.mean(val_losses))
-                last_val_loss = val_loss
                 # repaint the bar in place at each log step:
                 progress.update(task_id, refresh=True)
                 # green on a meaningfully new best (min) val loss, red if
