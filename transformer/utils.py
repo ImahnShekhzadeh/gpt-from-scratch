@@ -360,7 +360,7 @@ def train_and_validate(
         min_val_loss = resume_checkpoint["min_val_loss"]
         steps_since_improvement = resume_checkpoint["steps_since_improvement"]
         start_step = resume_checkpoint["step"]
-        last_val_loss = resume_checkpoint.get("val_loss")
+        last_val_loss = resume_checkpoint["val_loss"]
         logging.info(
             f"Resuming training from step {start_step}: Training will be performed "
             f"until step {num_steps}."
@@ -713,14 +713,13 @@ def load_checkpoint(
     elif "step" in checkpoint:
         loading_msg += f" It had been saved at step {checkpoint['step']}."
 
-    if checkpoint.get("val_loss") is not None:
+    if "val_loss" in checkpoint:
         loading_msg += f" Validation loss: {checkpoint['val_loss']:.4f}"
-        if checkpoint.get("log_freq_loss") is not None:
-            loading_msg += (
-                " (the mean over the last "
-                f"{checkpoint['log_freq_loss']} validation batches)"
-            )
-        loading_msg += "."
+    if "log_freq_loss" in checkpoint:
+        loading_msg += (
+            " (the mean over the last "
+            f"{checkpoint['log_freq_loss']} validation batches)"
+        )
     logging.info(loading_msg)
 
 
@@ -732,7 +731,7 @@ def save_checkpoint(state: Dict, filename: str = "my_checkpoint.pt") -> None:
         filename: The name of the checkpoint.
     """
     log_msg = f"=> Saving checkpoint '{filename}' "
-    if state.get("val_loss") is not None:
+    if "val_loss" in state:
         log_msg += (
             f"corresponding to a validation loss of {state['val_loss']:.4f} "
         )
