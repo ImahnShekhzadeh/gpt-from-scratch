@@ -42,9 +42,8 @@ docker run \
 ```
 Checkpoints and the log file (`run.log`) are written to Hydra's per-run output dir `outputs/<date>/<time>/`; load a checkpoint from there via `model.loading_path=outputs/<date>/<time>/cp_....pt`.
 
-I achieved a mean min validation loss of $1.4708 \pm 0.0051$ across 4 runs with different seed numbers with the following config:
+I achieved a mean min validation loss of $1.4708 \pm 0.0051$ across 4 runs with different seed numbers (`training.seed_number`) with the following config:
 ```
-seed_number = 0  # or any other seed number
 docker run \
     --shm-size 512m \
     --rm \
@@ -60,7 +59,7 @@ docker run \
         optim.weight_decay=0.1 \
         optim.warmup_steps=225 \
         training.num_steps=2250 \
-        training.seed_number=${seed_number} \
+        training.seed_number=0 \
         training.early_stopping_steps=600 \
         model.embedding_dim=384 \
         model.num_heads=6 \
