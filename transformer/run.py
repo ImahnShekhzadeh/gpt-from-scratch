@@ -19,6 +19,7 @@ from torch.nn.parallel import DistributedDataParallel as DDP
 from torch.optim import lr_scheduler
 
 from architecture.models import Transformer
+from train import train_and_validate
 from utils import (
     check_train_evaluation_options,
     cleanup,
@@ -28,7 +29,6 @@ from utils import (
     load_datasets,
     log_parameter_table,
     setup,
-    train_and_validate,
     use_compact_log_format,
 )
 
