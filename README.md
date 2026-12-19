@@ -13,7 +13,7 @@ docker build -f Dockerfile -t transformers:1.0.0 .
 ```
 The `docker run` commands below run the container as your host user (`--user $(id -u):$(id -g)`), so that files written to the mounted directory (datasets, checkpoints, `meta.json`) are owned by you and not by root.
 
-Configuration is done with [Hydra](https://hydra.cc/): all settings live in [`configs/config.yaml`](configs/config.yaml), grouped into `dataset`, `model`, `optim`, `training` and `generation`. Any value can be overridden from the command line with `group.key=value`, e.g. `training.batch_size=64 training.num_steps=2500`. To check all available config keys, look at `configs/config.yaml`. For a hyperparameter sweep, add `hydra.mode=MULTIRUN` and comma-separated values, e.g. `hydra.mode=MULTIRUN training.num_steps=100,1000`.
+Configuration is done with [Hydra](https://hydra.cc/). Dataset preparation settings live in [`configs/data_prep.yaml`](configs/data_prep.yaml); training and evaluation settings live in [`configs/train_evaluate.yaml`](configs/train_evaluate.yaml). Any value can be overridden from the command line with `group.key=value`, e.g. `training.batch_size=64 training.num_steps=2500`. To check all available config keys, look at the relevant file. `dataset.name` is present in both files and must be set consistently when preparing data and running training/evaluation. For a hyperparameter sweep, add `hydra.mode=MULTIRUN` and comma-separated values, e.g. `hydra.mode=MULTIRUN training.num_steps=100,1000`.
 
 ### Shakespeare
 To run the preprocessing for the Shakespeare dataset, run
@@ -140,7 +140,7 @@ docker run \
     -v $(pwd):/app \
     --gpus all \
     -it transformers:1.0.0 \
-    uv run --no-project /app/transformer/run.py
+    uv run --no-project /app/transformer/run.py dataset.name=openweb
 ```
 In order to generate text from a pre-trained model, run
 ```
@@ -151,7 +151,7 @@ docker run \
     -v $(pwd):/app \
     --gpus all \
     -it transformers:1.0.0 \
-    uv run --no-project /app/transformer/run.py training.train=false model.loading_path=<loading_path>
+    uv run --no-project /app/transformer/run.py dataset.name=openweb training.train=false model.loading_path=<loading_path>
 ```
 
 ### Resume training
