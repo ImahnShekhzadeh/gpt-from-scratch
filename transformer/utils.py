@@ -27,8 +27,10 @@ def get_total_norm_grads(model: nn.Module) -> float:
     Calculate total norm of gradients.
 
     Args:
-        model: Model for which we want to check whether gradient clipping is
-            necessary.
+        model: Gradient norms are calculated for the parameters of this model.
+
+    Returns:
+        L2 norm of gradients of the model.
     """
     total_norm = 0
     for p in model.parameters():
