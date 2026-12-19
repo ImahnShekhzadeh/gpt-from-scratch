@@ -187,6 +187,32 @@ def check_options(cfg: DictConfig) -> None:
         )
 
 
+def check_data_prep_options(cfg: DictConfig) -> None:
+    """
+    Check the provided config flags for data preparation.
+
+    Args:
+        cfg: configuration from Hydra containing keys and values.
+    """
+    if not 0 < cfg.train_split < 1:
+        raise ValueError(
+            f"Train split should be > 0 and < 1, but is instead {cfg.train_split}"
+        )
+    if cfg.dataset_name not in [
+        "shakespeare",
+        "openweb",
+    ]:
+        raise ValueError(
+            "Dataset should be 'shakespeare' or 'openweb', but is "
+            f"'{cfg.dataset_name}'."
+        )
+    if cfg.dataset_name == "shakespeare" and cfg.num_proc is not None:
+        logging.warning(
+            "The key `cfg.num_proc` is ignored for the preparation of the Shakespeare "
+            "dataset."
+        )
+
+
 def load_datasets(
     dataset: str,
 ) -> Tuple[Tensor, Tensor, int, Optional[List[str]]]:

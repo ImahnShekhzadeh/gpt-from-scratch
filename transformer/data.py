@@ -16,6 +16,8 @@ import numpy as np
 import tiktoken
 from omegaconf import DictConfig
 
+from utils import check_data_prep_options
+
 
 def encode(text: str, vocab: List[str]) -> List[int]:
     """
@@ -178,25 +180,11 @@ def main(cfg: DictConfig) -> None:
     Args:
         cfg: configuration from Hydra containing keys and values
     """
-    train_split = cfg.train_split
-    dataset_name = cfg.dataset_name
-    num_proc = cfg.num_proc
-
-    assert (
-        0 < train_split < 1
-    ), f"Train split should be > 0 and < 1, but is instead {train_split}"
-    assert dataset_name in [
-        "shakespeare",
-        "openweb",
-    ], f"Dataset should be 'shakespeare' or 'openweb', but is '{dataset_name}'."
-
-    if dataset_name == "shakespeare" and num_proc is not None:
-        warn("`num_proc` is ignored for the Shakespeare dataset.")
-
-    if dataset_name == "shakespeare":
-        save_shakespeare(train_split=train_split)
+    check_data_prep_options(cfg)
+    if cfg.dataset_name == "shakespeare":
+        save_shakespeare(train_split=cfg.train_split)
     else:
-        save_openweb(train_split=train_split, num_proc=num_proc)
+        save_openweb(train_split=cfg.train_split, num_proc=cfg.num_proc)
 
 
 if __name__ == "__main__":
