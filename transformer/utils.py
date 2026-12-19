@@ -586,7 +586,10 @@ def train_and_validate(
         if min_val_loss < initial_min_val_loss:
             save_checkpoint(
                 state=checkpoint,
-                filename=os.path.join(saving_dir_cp, "cp.pt"),
+                filename=os.path.join(
+                    saving_dir_cp,
+                    f"cp__min_val_loss_step_{checkpoint['step']}.pt",
+                ),
             )
         else:
             if resume_checkpoint is None:
