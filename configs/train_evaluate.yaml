@@ -1,6 +1,3 @@
-dataset:
-  name: shakespeare  # 'shakespeare' or 'openweb'
-
 model:
   loading_path: null  # checkpoint to load (generation / continued training)
   num__decoder_layers: 6
@@ -22,6 +19,7 @@ optim:
   warmup_start_factor: 0.05
 
 training:
+  dataset_name: shakespeare  # 'shakespeare' or 'openweb'
   train: true  # if false, `model.loading_path` must be set (eval/generation only)
   seed_number: 0
   use_ddp: false  # distributed data parallel

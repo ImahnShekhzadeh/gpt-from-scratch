@@ -60,7 +60,7 @@ def run(
 
     # load datasets (`vocab` can be `None`)
     train_data, val_data, vocab_size, vocab = load_datasets(
-        dataset=cfg.dataset.name
+        dataset=cfg.training.dataset_name
     )
 
     # define transformer
