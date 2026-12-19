@@ -72,7 +72,7 @@ class Decoder(nn.Module):
 class Transformer(nn.Module):
     def __init__(
         self,
-        num__decoder_layers: int,
+        num_layers: int,
         embedding_dim: int,
         num_heads: int,
         vocab_size: int,
@@ -85,7 +85,7 @@ class Transformer(nn.Module):
         Transformer model.
 
         Args:
-            num__decoder_layers: Number of times to stack the decoder block.
+            num_layers: Number of times to stack the decoder block.
             embedding_dim: Embedding dim, referred to as `d_model` in [1].
             num_heads: Number of heads for the multi-head attention.
             vocab_size: Vocabulary size of the tokenizer.
@@ -105,7 +105,7 @@ class Transformer(nn.Module):
 
         self.embed_dim = embedding_dim
         self.decoder = Decoder(
-            num_layers=num__decoder_layers,
+            num_layers=num_layers,
             embed_dim=embedding_dim,
             num_heads=num_heads,
             dim_feedfwd=dim_feedfwd,
