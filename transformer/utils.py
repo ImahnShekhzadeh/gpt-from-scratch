@@ -484,8 +484,8 @@ def train_and_validate(
             last_val_loss = val_loss
 
         # log train and val losses:
-        if (step + 1) % log_freq_loss == 0:
-            if rank in [0, torch.device("cpu")]:
+        if rank in [0, torch.device("cpu")]:
+            if (step + 1) % log_freq_loss == 0:
                 # repaint the bar in place at each log step:
                 progress.update(task_id, refresh=True)
                 # green on a meaningfully new best (min) val loss, red if
@@ -537,25 +537,26 @@ def train_and_validate(
                     and steps_since_improvement >= early_stopping_steps
                 )
 
-        # save an additional checkpoint (rank 0 only), independently of logging:
-        if (
-            checkpoint_freq is not None
-            and (step + 1) % checkpoint_freq == 0
-            and rank in [0, torch.device("cpu")]
-        ):
-            save_checkpoint(
-                state={
-                    "state_dict": deepcopy(model.state_dict()),
-                    "optimizer": deepcopy(optimizer.state_dict()),
-                    "lr_scheduler": deepcopy(lr_scheduler.state_dict()),
-                    "val_loss": last_val_loss,
-                    "log_freq_loss": log_freq_loss,
-                    "min_val_loss": min_val_loss,
-                    "step": step + 1,
-                    "steps_since_improvement": steps_since_improvement,
-                },
-                filename=os.path.join(saving_dir_cp, f"cp_step_{step + 1}.pt"),
-            )
+            # save an additional checkpoint
+            if (
+                checkpoint_freq is not None
+                and (step + 1) % checkpoint_freq == 0
+            ):
+                save_checkpoint(
+                    state={
+                        "state_dict": deepcopy(model.state_dict()),
+                        "optimizer": deepcopy(optimizer.state_dict()),
+                        "lr_scheduler": deepcopy(lr_scheduler.state_dict()),
+                        "val_loss": last_val_loss,
+                        "log_freq_loss": log_freq_loss,
+                        "min_val_loss": min_val_loss,
+                        "step": step + 1,
+                        "steps_since_improvement": steps_since_improvement,
+                    },
+                    filename=os.path.join(
+                        saving_dir_cp, f"cp_step_{step + 1}.pt"
+                    ),
+                )
 
         if (step + 1) % log_freq_loss == 0:
             # reset losses on all ranks:
