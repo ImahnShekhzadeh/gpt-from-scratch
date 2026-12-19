@@ -22,6 +22,24 @@ from torch import nn
 from data import decode, encode
 
 
+def get_total_norm_grads(model: nn.Module) -> float:
+    """
+    Calculate total norm of gradients.
+
+    Args:
+        model: Model for which we want to check whether gradient clipping is
+            necessary.
+    """
+    total_norm = 0
+    for p in model.parameters():
+        if p.grad is not None:
+            param_norm = p.grad.data.norm(2)  # in case 2-norm is clipped
+            total_norm += param_norm.item() ** 2
+    total_norm = total_norm**0.5
+
+    return total_norm
+
+
 def cleanup():
     """
     Cleanup the distributed environment.
