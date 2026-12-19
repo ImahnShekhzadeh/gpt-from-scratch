@@ -20,7 +20,7 @@ from torch.optim import lr_scheduler
 
 from architecture.models import Transformer
 from utils import (
-    check_options,
+    check_train_evaluation_options,
     cleanup,
     generate_text,
     load_checkpoint,
@@ -217,7 +217,7 @@ def main(cfg: DictConfig) -> None:
     Args:
         cfg: configuration from Hydra containing keys and values
     """
-    check_options(cfg)
+    check_train_evaluation_options(cfg)
     use_compact_log_format()
 
     # Hydra's per-run output dir (contains `run.log`, which captures the root

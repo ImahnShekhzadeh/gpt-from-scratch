@@ -115,9 +115,9 @@ class _StepLogRichHandler(RichHandler):
         return text
 
 
-def check_options(cfg: DictConfig) -> None:
+def check_train_evaluation_options(cfg: DictConfig) -> None:
     """
-    Check provided config flags.
+    Check provided config flags for training and/or evaluation.
 
     Args:
         cfg: configuration from Hydra containing keys and values.
