@@ -232,7 +232,10 @@ def main(cfg: DictConfig) -> None:
         list_gpus = [torch.cuda.get_device_name(i) for i in range(world_size)]
         logging.info(f"GPU(s): {list_gpus}\n")
 
-    get_git_info()
+    git_info = get_git_info()
+    if git_info is not None:
+        git_branch, git_sha = git_info
+        logging.info(f"Git branch: {git_branch}, commit: {git_sha}")
 
     if cfg.training.use_ddp and world_size > 1:
         # When using a single GPU per process and per

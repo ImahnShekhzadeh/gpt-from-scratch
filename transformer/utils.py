@@ -864,8 +864,12 @@ def generate_text(
     )
 
 
-def get_git_info() -> None:
-    """Log the git branch name and commit SHA of the running code."""
+def get_git_info() -> Tuple[str, str] | None:
+    """Return the git branch name and commit SHA of the running code.
+
+    Returns:
+        A (branch, commit) tuple, or None if git info could not be retrieved.
+    """
     try:
         branch = subprocess.run(
             ["git", "rev-parse", "--abbrev-ref", "HEAD"],
@@ -883,7 +887,5 @@ def get_git_info() -> None:
         sha.check_returncode()
     except (subprocess.TimeoutExpired, subprocess.CalledProcessError) as e:
         logging.warning(f"Git info not found: {e}")
-    else:
-        git_branch_name = branch.stdout.decode().strip()
-        git_sha = sha.stdout.decode().strip()
-        logging.info(f"Git branch: {git_branch_name}, commit: {git_sha}")
+        return None
+    return branch.stdout.decode().strip(), sha.stdout.decode().strip()
