@@ -4,15 +4,11 @@ import json
 import logging
 import os
 import re
-import shutil
 import subprocess
-import urllib
 from copy import deepcopy
-from math import ceil
 from time import perf_counter
-from typing import Dict, Iterator, List, Optional, Tuple, Union
+from typing import Dict, List, Optional, Tuple
 
-import datasets
 import numpy as np
 import tiktoken
 import torch
@@ -36,28 +32,9 @@ from torch import distributed as dist
 from torch import nn
 from torch.cuda.amp import GradScaler
 from torch.nn.utils import clip_grad_norm_
-from torch.utils.data import DataLoader, DistributedSampler, IterableDataset
 
 from architecture.attention import get_subsequent_mask
 from data import decode, encode
-
-
-def total_norm__grads(model: nn.Module) -> float:
-    """
-    Calculate total norm of gradients.
-
-    Args:
-        model: Model for which we want to check whether gradient clipping is
-            necessary.
-    """
-    total_norm = 0
-    for p in model.parameters():
-        if p.grad is not None:
-            param_norm = p.grad.data.norm(2)  # in case 2-norm is clipped
-            total_norm += param_norm.item() ** 2
-    total_norm = total_norm**0.5
-
-    return total_norm
 
 
 def cleanup():
