@@ -5,6 +5,7 @@ import logging
 import os
 import re
 import shutil
+import subprocess
 import urllib
 from copy import deepcopy
 from math import ceil
@@ -861,3 +862,28 @@ def generate_text(
         f"Generated {num_new_tokens} tokens in {elapsed:.2f} s "
         f"({num_new_tokens / elapsed:.2f} tokens/s)"
     )
+
+
+def get_git_info() -> None:
+    """Log the git branch name and commit SHA of the running code."""
+    try:
+        branch = subprocess.run(
+            ["git", "rev-parse", "--abbrev-ref", "HEAD"],
+            timeout=10,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+        sha = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            timeout=10,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+        branch.check_returncode()
+        sha.check_returncode()
+    except (subprocess.TimeoutExpired, subprocess.CalledProcessError) as e:
+        logging.warning(f"Git info not found: {e}")
+    else:
+        git_branch_name = branch.stdout.decode().strip()
+        git_sha = sha.stdout.decode().strip()
+        logging.info(f"Git branch: {git_branch_name}, commit: {git_sha}")

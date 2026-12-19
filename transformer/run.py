@@ -23,6 +23,7 @@ from utils import (
     check_train_evaluation_options,
     cleanup,
     generate_text,
+    get_git_info,
     load_checkpoint,
     load_datasets,
     log_parameter_table,
@@ -230,6 +231,8 @@ def main(cfg: DictConfig) -> None:
     if torch.cuda.is_available():
         list_gpus = [torch.cuda.get_device_name(i) for i in range(world_size)]
         logging.info(f"GPU(s): {list_gpus}\n")
+
+    get_git_info()
 
     if cfg.training.use_ddp and world_size > 1:
         # When using a single GPU per process and per
