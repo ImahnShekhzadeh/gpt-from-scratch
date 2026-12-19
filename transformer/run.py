@@ -66,7 +66,7 @@ def run(
 
     # define transformer
     model = Transformer(
-        num__decoder_layers=cfg.model.num__decoder_layers,
+        num_layers=cfg.model.num_layers,
         embedding_dim=cfg.model.embedding_dim,
         num_heads=cfg.model.num_heads,
         vocab_size=vocab_size,

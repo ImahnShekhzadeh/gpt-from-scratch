@@ -1,6 +1,6 @@
 model:
   loading_path: null  # checkpoint to load (generation / continued training)
-  num__decoder_layers: 6
+  num_layers: 6
   embedding_dim: 512
   num_heads: 8
   dim_feedfwd: 2048
