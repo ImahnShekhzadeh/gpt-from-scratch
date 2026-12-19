@@ -1,0 +1,4 @@
+dataset:
+  name: shakespeare  # 'shakespeare' or 'openweb'
+  train_split: 0.9
+  num_proc: null  # multiprocessing for the openweb dataset; null = off
