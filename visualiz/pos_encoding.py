@@ -16,9 +16,10 @@ class PositionalEncoding(nn.Module):
 
         [1] http://arxiv.org/abs/1706.03762
         """
-        assert (
-            embed_dim % 2 == 0
-        ), f"Please choose an embedding dimension that is even!"
+        if embed_dim % 2 != 0:
+            raise ValueError(
+                "Please choose an embedding dimension that is even!"
+            )
 
         super().__init__()
 

@@ -46,9 +46,10 @@ def expand_mask(mask: torch.Tensor) -> torch.Tensor:
     Returns:
         Expanded mask of shape `(N, num_heads, seq_length, seq_length)`
     """
-    assert (
-        mask.ndim >= 2
-    ), "Mask must be at least 2-dimensional with `seq_length x seq_length`"
+    if mask.ndim < 2:
+        raise ValueError(
+            "Mask must be at least 2-dimensional with `seq_length x seq_length`"
+        )
     if mask.ndim == 3:
         mask = mask.unsqueeze(1)
     while mask.ndim < 4:
@@ -85,8 +86,16 @@ def scaled_dot_product_attn(
     """
 
     # shape checks
-    assert q.shape[-1] == k.shape[-1]
-    assert k.shape[-2] == v.shape[-2]
+    if q.shape[-1] != k.shape[-1]:
+        raise ValueError(
+            "Query and key embedding dimensions must match, but got "
+            f"{q.shape[-1]} and {k.shape[-1]}."
+        )
+    if k.shape[-2] != v.shape[-2]:
+        raise ValueError(
+            "Key and value sequence lengths must match, but got "
+            f"{k.shape[-2]} and {v.shape[-2]}."
+        )
 
     # calculate attention logits
     # `(N, num_heads, seq_length, seq_length')`,
@@ -121,11 +130,12 @@ class MultiHeadAttention(nn.Module):
         [1] http://arxiv.org/abs/1706.03762
         """
         super().__init__()
-        assert embed_dim % num_heads == 0, (
-            "In the original attention paper, `d_model = hd_v = hd_k`"
-            f"was chosen, hence `d_model`:`num_heads` cannot be {embed_dim}: "
-            f"{num_heads}"
-        )
+        if embed_dim % num_heads != 0:
+            raise ValueError(
+                "In the original attention paper, `d_model = hd_v = hd_k`"
+                f"was chosen, hence `d_model`:`num_heads` cannot be {embed_dim}: "
+                f"{num_heads}"
+            )
 
         self.embed_dim = embed_dim
         self.num_heads = num_heads

@@ -133,26 +133,28 @@ def check_train_evaluation_options(cfg: DictConfig) -> None:
             "'cfg.generation.prompt' must be a string, but is "
             f"{cfg.generation.prompt!r}."
         )
-    assert cfg.training.compile_mode in [
+    if cfg.training.compile_mode not in [
         None,
         "default",
         "reduce-overhead",
         "max-autotune",
-    ], (
-        f"``{cfg.training.compile_mode}`` is not a valid compile mode in "
-        "``torch.compile()``."
-    )
-    if cfg.training.pin_memory:
-        assert cfg.training.num_workers > 0, (
+    ]:
+        raise ValueError(
+            f"``{cfg.training.compile_mode}`` is not a valid compile mode in "
+            "``torch.compile()``."
+        )
+    if cfg.training.pin_memory and cfg.training.num_workers <= 0:
+        raise ValueError(
             "With pinned memory, ``training.num_workers > 0`` should be "
             "chosen, cf. "
             "https://stackoverflow.com/questions/55563376/pytorch-how"
             "-does-pin-memory-work-in-dataloader"
         )
-    assert 0 <= cfg.model.dropout_rate < 1, (
-        "``model.dropout_rate`` should be chosen between 0 (inclusive) and 1 "
-        f"(exclusive), but is {cfg.model.dropout_rate}."
-    )
+    if not 0 <= cfg.model.dropout_rate < 1:
+        raise ValueError(
+            "``model.dropout_rate`` should be chosen between 0 (inclusive) and 1 "
+            f"(exclusive), but is {cfg.model.dropout_rate}."
+        )
     if cfg.training.train:
         if cfg.optim.warmup_steps < 0:
             raise ValueError(
@@ -166,9 +168,10 @@ def check_train_evaluation_options(cfg: DictConfig) -> None:
                 "'training.checkpoint_freq' must be a positive integer or "
                 f"null, but is {cfg.training.checkpoint_freq}."
             )
-        assert (
-            cfg.training.num_steps > 0
-        ), "Number of steps should be greater than 0 when training."
+        if cfg.training.num_steps <= 0:
+            raise ValueError(
+                "Number of steps should be greater than 0 when training."
+            )
         if cfg.training.early_stopping_steps is not None and (
             cfg.training.early_stopping_steps <= 0
         ):
@@ -182,10 +185,11 @@ def check_train_evaluation_options(cfg: DictConfig) -> None:
                 "'training.train' is false, but 'training.num_steps' > 0 is "
                 "set. Training will NOT be performed."
             )
-        assert cfg.model.loading_path is not None, (
-            "'training.train' is false, so please provide a "
-            "'model.loading_path' to load the model from."
-        )
+        if cfg.model.loading_path is None:
+            raise ValueError(
+                "'training.train' is false, so please provide a "
+                "'model.loading_path' to load the model from."
+            )
 
 
 def check_data_prep_options(cfg: DictConfig) -> None:
