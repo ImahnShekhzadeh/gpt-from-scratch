@@ -865,7 +865,8 @@ def generate_text(
 
 
 def get_git_info() -> Tuple[str, str] | None:
-    """Return the git branch name and commit SHA of the running code.
+    """
+    Return the git branch name and commit SHA of the running code.
 
     Returns:
         A (branch, commit) tuple, or None if git info could not be retrieved.
