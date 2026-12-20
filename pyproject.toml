@@ -10,7 +10,7 @@ version = "1.0.0"
 description = "A language model to generate Shakespearish text."
 authors = [{name = "Imahn Shekhzadeh"}]
 license = "MIT"
-requires-python = ">=3.11"
+requires-python = ">=3.15"
 
 dependencies = [
     "pre-commit",
