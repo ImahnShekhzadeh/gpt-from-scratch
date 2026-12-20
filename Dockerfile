@@ -28,8 +28,8 @@ ENV UV_PYTHON_INSTALL_DIR=/opt/uv-python
 # Create the venv at /opt/venv, outside /app: the README mounts the host
 # dir over /app at runtime, which would shadow a venv baked into /app and
 # make `uv run` re-install all packages into the mounted dir on first run
-RUN uv python install 3.11.11 \
-    && uv venv /opt/venv --python 3.11.11 \
+RUN uv python install 3.15 \
+    && uv venv /opt/venv --python 3.15 \
     && uv pip install --python /opt/venv/bin/python -e . \
     && uv pip install --python /opt/venv/bin/python jupyter \
     && git config --global --add safe.directory /app

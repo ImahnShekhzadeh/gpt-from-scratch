@@ -16,8 +16,6 @@ import numpy as np
 import tiktoken
 from omegaconf import DictConfig
 
-from utils import check_data_prep_options
-
 
 def encode(text: str, vocab: List[str]) -> List[int]:
     """
@@ -180,6 +178,8 @@ def main(cfg: DictConfig) -> None:
     Args:
         cfg: configuration from Hydra containing keys and values
     """
+    from utils import check_data_prep_options
+
     check_data_prep_options(cfg)
     if cfg.dataset_name == "shakespeare":
         save_shakespeare(train_split=cfg.train_split)
