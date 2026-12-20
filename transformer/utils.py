@@ -19,8 +19,6 @@ from torch import Tensor, autocast
 from torch import distributed as dist
 from torch import nn
 
-from data import decode, encode
-
 
 def get_total_norm_grads(model: nn.Module) -> float:
     """
@@ -487,6 +485,8 @@ def generate_text(
         top_k: Top-k sampling.
         prompt: Conditioning prompt to start generation from.
     """
+    from data import decode, encode
+
     model.eval()
 
     if vocab is not None:
