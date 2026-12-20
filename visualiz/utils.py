@@ -1,6 +1,7 @@
 """
 Utility functions/classes for the script `plot__seq_length.py`.
 """
+
 from typing import List
 
 import datasets

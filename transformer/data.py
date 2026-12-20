@@ -16,6 +16,8 @@ import numpy as np
 import tiktoken
 from omegaconf import DictConfig
 
+lazy from utils import check_data_prep_options
+
 
 def encode(text: str, vocab: List[str]) -> List[int]:
     """
@@ -57,9 +59,10 @@ def save_shakespeare(train_split: int) -> None:
     url = "https://raw.githubusercontent.com/karpathy/char-rnn/master/data/tinyshakespeare/input.txt"
 
     # https://stackoverflow.com/a/7244263
-    with urllib.request.urlopen(url) as response, open(
-        "input.txt", "wb"
-    ) as out_file:
+    with (
+        urllib.request.urlopen(url) as response,
+        open("input.txt", "wb") as out_file,
+    ):
         shutil.copyfileobj(response, out_file)
 
     with open("input.txt", "r") as f:
@@ -178,8 +181,6 @@ def main(cfg: DictConfig) -> None:
     Args:
         cfg: configuration from Hydra containing keys and values
     """
-    from utils import check_data_prep_options
-
     check_data_prep_options(cfg)
     if cfg.dataset_name == "shakespeare":
         save_shakespeare(train_split=cfg.train_split)

@@ -2,6 +2,7 @@
 Plot the sequence lengths (over train, val and test concatenatted) of the
 sentences in the the IWSLT2017 DE-EN dataset for a fixed vocabulary size.
 """
+
 import argparse
 from datetime import datetime as dt
 
