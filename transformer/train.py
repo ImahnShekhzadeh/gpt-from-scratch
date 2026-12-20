@@ -82,11 +82,6 @@ def train_and_validate(
             None disables early stopping. The decision is made on rank 0
             (or the single process) and broadcast to all ranks in DDP.
     """
-
-    # loss function:
-    cce_mean = nn.CrossEntropyLoss(reduction="mean")
-
-    # auxiliary variables:
     train_losses, val_losses = [], []
     stop_now = False
     if resume_checkpoint is None:
@@ -104,9 +99,6 @@ def train_and_validate(
             f"until step {num_steps}."
         )
     initial_min_val_loss = min_val_loss
-
-    # for automatic mixed precision (AMP):
-    scaler = GradScaler(device="cuda", enabled=use_amp)
 
     console = Console()
     show_progress = rank in [0, torch.device("cpu")]
@@ -149,6 +141,8 @@ def train_and_validate(
         "training", completed=start_step, total=num_steps
     )
 
+    cce_mean = nn.CrossEntropyLoss(reduction="mean")
+    scaler = GradScaler(device="cuda", enabled=use_amp)
     start_time = start_timer(device=rank)
     for step in range(start_step, num_steps):
         model.train()
