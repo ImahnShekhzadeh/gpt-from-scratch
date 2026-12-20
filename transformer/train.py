@@ -21,7 +21,7 @@ from rich.progress import (
 from torch import Tensor, autocast
 from torch import distributed as dist
 from torch import nn
-from torch.cuda.amp import GradScaler
+from torch.amp import GradScaler
 from torch.nn.utils import clip_grad_norm_
 
 from architecture.attention import get_subsequent_mask
@@ -106,7 +106,7 @@ def train_and_validate(
     initial_min_val_loss = min_val_loss
 
     # for automatic mixed precision (AMP):
-    scaler = GradScaler(enabled=use_amp)
+    scaler = GradScaler(device="cuda", enabled=use_amp)
 
     console = Console()
     show_progress = rank in [0, torch.device("cpu")]
