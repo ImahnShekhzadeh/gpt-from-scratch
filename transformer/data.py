@@ -70,7 +70,7 @@ def save_shakespeare(train_split: int) -> None:
     os.remove("input.txt")
 
     # get vocabulary and its size
-    vocab = sorted(list(set(text)))
+    vocab = sorted(set(text))
     vocab_size = len(vocab)
 
     # tokenize the text
