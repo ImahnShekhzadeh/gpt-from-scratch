@@ -4,7 +4,7 @@ A language model to generate Shakespearean text.
 # Docker Image
 First build the docker image,
 ```
-docker build -f Dockerfile -t transformers:1.0.0 .
+docker build -f Dockerfile -t transformers:1.1.0 .
 ```
 The `docker run` commands below run the container as your host user (`--user $(id -u):$(id -g)`), so that files written to the mounted directory (datasets, checkpoints, `meta.json`) are owned by you and not by root.
 
@@ -22,7 +22,7 @@ docker run \
     --user $(id -u):$(id -g) \
     -v $(pwd):/app \
     --gpus all \
-    -it transformers:1.0.0 \
+    -it transformers:1.1.0 \
     uv run --no-project /app/transformer/data.py dataset_name=shakespeare train_split=0.9
 ```
 This saves two numpy arrays and one `meta.json` file containing the metadata. Note that for the Shakespeare dataset, a character-level tokenizer is used.
@@ -39,7 +39,7 @@ docker run \
     --user $(id -u):$(id -g) \
     -v $(pwd):/app \
     --gpus all \
-    -it transformers:1.0.0 \
+    -it transformers:1.1.0 \
     uv run --no-project /app/transformer/data.py dataset_name=openweb train_split=0.9 num_proc=4
 ```
 This saves two tensor files. Note that the GPT2 tokenizer is used, which uses BPE.
@@ -54,7 +54,7 @@ docker run \
     --user $(id -u):$(id -g) \
     -v $(pwd):/app \
     --gpus all \
-    -it transformers:1.0.0 \
+    -it transformers:1.1.0 \
     uv run --no-project /app/transformer/run.py
 ```
 Checkpoints and the log file (`run.log`) are written to Hydra's per-run output dir `outputs/<date>/<time>/`; load a checkpoint from there via `model.loading_path=outputs/<date>/<time>/cp_....pt`.
@@ -67,7 +67,7 @@ docker run \
     --user "$(id -u):$(id -g)" \
     -v "$(pwd):/app" \
     --gpus all \
-    -it transformers:1.0.0 \
+    -it transformers:1.1.0 \
     uv run --no-project /app/transformer/run.py \
         model.dropout_rate=0.2 \
         optim.lr=1e-3 \
@@ -145,7 +145,7 @@ docker run \
     --user $(id -u):$(id -g) \
     -v $(pwd):/app \
     --gpus all \
-    -it transformers:1.0.0 \
+    -it transformers:1.1.0 \
     uv run --no-project /app/transformer/run.py training.dataset_name=openweb
 ```
 In order to generate text from a pre-trained model, run
@@ -156,7 +156,7 @@ docker run \
     --user $(id -u):$(id -g) \
     -v $(pwd):/app \
     --gpus all \
-    -it transformers:1.0.0 \
+    -it transformers:1.1.0 \
     uv run --no-project /app/transformer/run.py training.dataset_name=openweb training.train=false model.loading_path=<loading_path>
 ```
 
