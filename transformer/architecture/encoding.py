@@ -52,6 +52,7 @@ class PositionalEncoding(nn.Module):
             tensor=pos_encod,
             persistent=False,
         )
+        self.pos_encod: torch.Tensor = pos_encod
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         """ "

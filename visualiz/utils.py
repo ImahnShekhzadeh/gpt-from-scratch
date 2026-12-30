@@ -2,10 +2,20 @@
 Utility functions/classes for the script `plot__seq_length.py`.
 """
 
+import argparse
+import os
 from typing import List
 
 import datasets
 from tokenizers import Tokenizer
+
+
+def check_args(args: argparse.Namespace) -> None:
+    """Check provided arguments."""
+    if not os.path.isfile(args.tokenizer_file):
+        raise FileNotFoundError(
+            f"Tokenizer file not found: {args.tokenizer_file}"
+        )
 
 
 def get_len_tokenized_data(

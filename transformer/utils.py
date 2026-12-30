@@ -7,7 +7,7 @@ import os
 import re
 import subprocess
 from time import perf_counter
-from typing import Dict, List, Optional, Tuple
+from typing import Any, List, Optional, Tuple, cast
 
 import numpy as np
 import tiktoken
@@ -19,6 +19,8 @@ from rich.text import Text
 from torch import Tensor, autocast
 from torch import distributed as dist
 from torch import nn
+
+from architecture.models import Transformer
 
 lazy from data import decode, encode
 
@@ -90,7 +92,7 @@ class _StepLogRichHandler(RichHandler):
     leaving the rest of the line and the plain-text `run.log` untouched."""
 
     def render_message(self, record: logging.LogRecord, message: str) -> Text:
-        text = super().render_message(record, message)
+        text = cast(Text, super().render_message(record, message))
         color = getattr(record, "log_color", None)
         if color is not None:
             match = re.search(r"val=[0-9.eE+-]+", text.plain)
@@ -384,7 +386,7 @@ def end_timer_and_log(
 
 def load_checkpoint(
     model: nn.Module,
-    checkpoint: dict,
+    checkpoint: dict[str, Any],
     optimizer: Optional[torch.optim.Optimizer] = None,
     lr_scheduler: Optional[torch.optim.lr_scheduler.LRScheduler] = None,
 ) -> None:
@@ -420,7 +422,9 @@ def load_checkpoint(
     logging.info(loading_msg)
 
 
-def save_checkpoint(state: Dict, filename: str = "my_checkpoint.pt") -> None:
+def save_checkpoint(
+    state: dict[str, Any], filename: str = "my_checkpoint.pt"
+) -> None:
     """Creates a model checkpoint to save and load a model.
 
     Params:
@@ -467,7 +471,7 @@ def generate_text(
     block_size: int,
     use_amp: bool,
     vocab: Optional[List[str]],
-    rank: str | int | torch.device,
+    rank: int | torch.device,
     temperature: float = 1.0,
     top_k: Optional[int] = None,
     prompt: str = "\n",
@@ -490,6 +494,7 @@ def generate_text(
     """
     model.eval()
 
+    tokenizer: tiktoken.core.Encoding | None = None
     if vocab is not None:
         start_ids = encode(prompt, vocab=vocab)
     else:
@@ -506,7 +511,7 @@ def generate_text(
         dtype=torch.float16,
         enabled=use_amp,
     ):
-        gen_tok = model.generate(
+        gen_tok = cast(Transformer, model).generate(
             x,
             max_new_tokens=max_new_tokens,
             block_size=block_size,
@@ -519,7 +524,7 @@ def generate_text(
     if vocab is not None:
         generated_text = decode(gen_tok.squeeze(dim=0).tolist(), vocab=vocab)
     else:
-        generated_text = tokenizer.decode(
+        generated_text = cast(tiktoken.core.Encoding, tokenizer).decode(
             tokens=gen_tok.squeeze(dim=0).tolist()
         )
     logging.info(f"Generated text:\n\n{generated_text}")

@@ -6,6 +6,7 @@ For the OpenWebText dataset, the GPT2 tokenizer is used.
 import json
 import os
 import shutil
+from typing import cast
 from urllib import request
 
 import datasets
@@ -102,9 +103,11 @@ def save_openweb(train_split: int, num_proc: int | None = None) -> None:
         num_proc: Number of processes when downloading and generating the
             dataset locally. Multiprocessing is disabled by default.
     """
-    split_dataset = datasets.load_dataset(
-        "openwebtext", split=datasets.Split.TRAIN, num_proc=num_proc
-    ).train_test_split(
+    dataset = cast(
+        datasets.Dataset,
+        datasets.load_dataset("openwebtext", split="train", num_proc=num_proc),
+    )
+    split_dataset = dataset.train_test_split(
         test_size=1 - train_split, seed=0, shuffle=True
     )  # `DictDataset`
 
@@ -116,7 +119,9 @@ def save_openweb(train_split: int, num_proc: int | None = None) -> None:
     # define BPE tokenizer
     bpe_tokenizer = tiktoken.get_encoding("gpt2")
 
-    def process(tokenizer: tiktoken.core.Encoding, example: dict) -> dict:
+    def process(
+        tokenizer: tiktoken.core.Encoding, example: dict[str, str]
+    ) -> dict[str, list[int] | int]:
         """
         Encode text and return length of tokens.
 

@@ -3,7 +3,7 @@
 import logging
 import os
 from copy import deepcopy
-from typing import Dict, Optional
+from typing import Any, Optional
 
 import numpy as np
 import torch
@@ -47,7 +47,7 @@ def train_and_validate(
     rank: int | torch.device,
     use_amp: bool,
     saving_dir_cp: str,
-    resume_checkpoint: Dict | None = None,
+    resume_checkpoint: dict[str, Any] | None = None,
     lr_scheduler: Optional[torch.optim.lr_scheduler.LRScheduler] = None,
     log_freq_loss: int = 100,
     checkpoint_freq: Optional[int] = None,
@@ -99,6 +99,8 @@ def train_and_validate(
             f"until step {num_steps}."
         )
     initial_min_val_loss = min_val_loss
+    train_loss = 0.0
+    checkpoint: dict[str, Any] | None = None
 
     console = Console()
     show_progress = rank in [0, torch.device("cpu")]
@@ -147,24 +149,24 @@ def train_and_validate(
     for step in range(start_step, num_steps):
         model.train()
 
-        X, Y = get_batch(
+        x, y = get_batch(
             data=train_data,
             batch_size=batch_size,
             block_size=block_size,
             device=rank,
-        )  # X: `[N, block_size]`, Y: `[N, block_size]`
-        mask = get_subsequent_mask(size=X.shape[1], rank=rank)
+        )  # x: `[N, block_size]`, y: `[N, block_size]`
+        mask = get_subsequent_mask(size=x.shape[1], rank=rank)
 
         optimizer.zero_grad()
 
         with autocast(
-            device_type=X.device.type,
+            device_type=x.device.type,
             dtype=torch.float16,
             enabled=use_amp,
         ):
-            output = model(X, mask=mask)  # `[N, block_size, vocab_size]`
+            output = model(x, mask=mask)  # `[N, block_size, vocab_size]`
             loss = cce_mean(
-                output.reshape(-1, output.shape[-1]), Y.reshape(-1)
+                output.reshape(-1, output.shape[-1]), y.reshape(-1)
             )
 
         scaler.scale(loss).backward()
@@ -182,23 +184,23 @@ def train_and_validate(
         # validation stuff:
         model.eval()
         with torch.no_grad():
-            X, Y = get_batch(
+            x, y = get_batch(
                 data=val_data,
                 batch_size=batch_size,
                 block_size=block_size,
                 device=rank,
             )
-            mask = get_subsequent_mask(size=X.shape[1], rank=rank)
+            mask = get_subsequent_mask(size=x.shape[1], rank=rank)
 
             with autocast(
-                device_type=X.device.type,
+                device_type=x.device.type,
                 dtype=torch.float16,
                 enabled=use_amp,
             ):
-                val_output = model(X, mask=mask)
+                val_output = model(x, mask=mask)
                 val_loss = cce_mean(
                     val_output.reshape(-1, val_output.shape[-1]),
-                    Y.reshape(-1),
+                    y.reshape(-1),
                 )
             val_losses.append(val_loss.item())
 
@@ -255,7 +257,11 @@ def train_and_validate(
                     checkpoint = {
                         "state_dict": deepcopy(model.state_dict()),
                         "optimizer": deepcopy(optimizer.state_dict()),
-                        "lr_scheduler": deepcopy(lr_scheduler.state_dict()),
+                        "lr_scheduler": (
+                            deepcopy(lr_scheduler.state_dict())
+                            if lr_scheduler is not None
+                            else None
+                        ),
                         "val_loss": val_loss,
                         "log_freq_loss": log_freq_loss,
                         "min_val_loss": min_val_loss,
@@ -278,7 +284,11 @@ def train_and_validate(
                     state={
                         "state_dict": deepcopy(model.state_dict()),
                         "optimizer": deepcopy(optimizer.state_dict()),
-                        "lr_scheduler": deepcopy(lr_scheduler.state_dict()),
+                        "lr_scheduler": (
+                            deepcopy(lr_scheduler.state_dict())
+                            if lr_scheduler is not None
+                            else None
+                        ),
                         "val_loss": last_val_loss,
                         "log_freq_loss": log_freq_loss,
                         "min_val_loss": min_val_loss,
@@ -318,6 +328,7 @@ def train_and_validate(
             device=rank,
         )
         if min_val_loss < initial_min_val_loss:
+            assert checkpoint is not None
             save_checkpoint(
                 state=checkpoint,
                 filename=os.path.join(
