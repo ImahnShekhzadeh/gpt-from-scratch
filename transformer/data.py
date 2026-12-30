@@ -6,7 +6,7 @@ For the OpenWebText dataset, the GPT2 tokenizer is used.
 import json
 import os
 import shutil
-import urllib
+from urllib import request
 
 import datasets
 import hydra
@@ -58,7 +58,7 @@ def save_shakespeare(train_split: int) -> None:
 
     # https://stackoverflow.com/a/7244263
     with (
-        urllib.request.urlopen(url) as response,
+        request.urlopen(url) as response,
         open("input.txt", "wb") as out_file,
     ):
         shutil.copyfileobj(response, out_file)
