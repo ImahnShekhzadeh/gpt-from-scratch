@@ -7,8 +7,6 @@ import json
 import os
 import shutil
 import urllib
-from typing import Dict, List, Optional
-from warnings import warn
 
 import datasets
 import hydra
@@ -19,7 +17,7 @@ from omegaconf import DictConfig
 lazy from utils import check_data_prep_options
 
 
-def encode(text: str, vocab: List[str]) -> List[int]:
+def encode(text: str, vocab: list[str]) -> list[int]:
     """
     Encode the text.
 
@@ -34,7 +32,7 @@ def encode(text: str, vocab: List[str]) -> List[int]:
     return [string_to_int[char] for char in text]
 
 
-def decode(tokens: List[int], vocab: List[str]) -> List[str]:
+def decode(tokens: list[int], vocab: list[str]) -> str:
     """
     Decode the text.
 
@@ -95,7 +93,7 @@ def save_shakespeare(train_split: int) -> None:
         json.dump(meta_data, f)
 
 
-def save_openweb(train_split: int, num_proc: Optional[int] = None) -> None:
+def save_openweb(train_split: int, num_proc: int | None = None) -> None:
     """
     Save the OpenWebText dataset.
 
@@ -118,7 +116,7 @@ def save_openweb(train_split: int, num_proc: Optional[int] = None) -> None:
     # define BPE tokenizer
     bpe_tokenizer = tiktoken.get_encoding("gpt2")
 
-    def process(tokenizer: tiktoken.core.Encoding, example: Dict) -> Dict:
+    def process(tokenizer: tiktoken.core.Encoding, example: dict) -> dict:
         """
         Encode text and return length of tokens.
 
@@ -146,7 +144,7 @@ def save_openweb(train_split: int, num_proc: Optional[int] = None) -> None:
     # be used for training/validation:
     for split, dset in dataset_dict.items():
         # total number of tokens over all sentences summed:
-        arr_len = np.sum(dset["len"], dtype=np.int64)
+        arr_len = int(np.sum(dset["len"], dtype=np.int64))
         array = np.memmap(
             filename=f"{split}_data_openweb.npy",
             dtype=np.int64,
