@@ -12,7 +12,7 @@ Configuration is done with [Hydra](https://hydra.cc/). Dataset preparation setti
 
 # Data Creation
 ## Shakespeare
-The data is downloaded from Karpathy. [Here](https://raw.githubusercontent.com/karpathy/char-rnn/master/data/tinyshakespeare/input.txt) is the link to the txt file containing all $32{,}777$ non-empty rows
+The data is downloaded from Karpathy. [Here](https://raw.githubusercontent.com/karpathy/char-rnn/master/data/tinyshakespeare/input.txt) is the link to the txt file containing all 32,777 non-empty rows
 
 To run the preprocessing for the Shakespeare dataset, run
 ```
@@ -28,7 +28,7 @@ docker run \
 This saves two numpy arrays and one `meta.json` file containing the metadata. Note that for the Shakespeare dataset, a character-level tokenizer is used.
 The tokenization used is a character-level tokenization. The vocabulary contains 65 distinct characters: 52 from all letters (including capitalization), the new line character (`"\n`) and a few special characters, e.g. `&`.
 
-With a $90 \%$ train split, there are about $1.00$M training and $0.11$M validation tokens.
+With a 90% train split, there are about 1.00M training and 0.11M validation tokens.
 
 ## OpenWebText
 To run the preprocessing for the OpenWebText dataset, run
@@ -59,7 +59,7 @@ docker run \
 ```
 Checkpoints and the log file (`run.log`) are written to Hydra's per-run output dir `outputs/<date>/<time>/`; load a checkpoint from there via `model.loading_path=outputs/<date>/<time>/cp_....pt`.
 
-I achieved a mean min validation loss of $1.4708 \pm 0.0051$ across 4 runs with different seed numbers (`training.seed_number`) with the following config:
+I achieved a mean min validation loss of 1.4708 ± 0.0051 across 4 runs with different seed numbers (`training.seed_number`) with the following config:
 ```
 docker run \
     --shm-size 512m \
@@ -86,7 +86,7 @@ docker run \
         generation.max_new_tokens=100 \
         training.log_freq_loss=100
 ```
-I achieved the lowest min val loss ($1.4636$) with seed $128$ after $1,800$ steps. Sampling from this model with the prompt `JULIET` yields the following generated text:
+I achieved the lowest min val loss (1.4636) with seed 128 after 1,800 steps. Sampling from this model with the prompt `JULIET` yields the following generated text:
 ```
 JULIET:
 There else I mischarge: Emilia, that raised them;
@@ -180,7 +180,7 @@ Weight decay in [AdamW](https://docs.pytorch.org/docs/2.15/generated/torch.optim
 If you want to log some metrics to [Weights & Biases](https://wandb.ai/), append `training.wandb__api_key=<api_key>` to the `uv run` command (e.g. `training.wandb__api_key=2fru...`).
 
 # Positional Encoding
-For an embedding dimension of $48$ and a sequence length of $96$, the following two plots are visualizations of the positional encoding:
+For an embedding dimension of 48 and a sequence length of 96, the following two plots are visualizations of the positional encoding:
 
 <div style="display: flex; justify-content: center;">
     <img src="visualiz/positional_encoding_all_embedding_dims.png" alt="Description" width="600"/>
