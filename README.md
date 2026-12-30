@@ -1,5 +1,5 @@
 # gpt-from-scratch
-A language model to generate Shakespearish text.
+A language model to generate Shakespearean text.
 
 # Docker Image
 First build the docker image,
@@ -25,7 +25,7 @@ docker run \
     -it transformers:1.0.0 \
     uv run --no-project /app/transformer/data.py dataset_name=shakespeare train_split=0.9
 ```
-This saves two numpy arrays and one `meta.json` file containing the metadata. Note that for the Shakespeare dataset, a character-level tokenization is chosen, i.e. one token is one character.
+This saves two numpy arrays and one `meta.json` file containing the metadata. Note that for the Shakespeare dataset, a character-level tokenizer is used.
 The tokenization used is a character-level tokenization. The vocabulary contains 65 distinct characters: 52 from all letters (including capitalization), the new line character (`"\n`) and a few special characters, e.g. `&`.
 
 With a $90 \%$ train split, there are about $1.00$M training and $0.11$M validation tokens.
