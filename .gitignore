@@ -40,3 +40,6 @@ multirun
 
 # sweep file
 sweep.sh
+
+# uv venv
+.venv
