@@ -165,7 +165,7 @@ class Transformer(nn.Module):
         block_size: int,
         temperature: float = 1.0,
         top_k: Optional[int] = None,
-    ) -> torch.tensor:
+    ) -> torch.Tensor:
         """
         Generate text using the transformer model.
 
