@@ -3,7 +3,7 @@
 import logging
 import os
 from copy import deepcopy
-from typing import Dict, Optional
+from typing import Any, Optional
 
 import numpy as np
 import torch
@@ -47,7 +47,7 @@ def train_and_validate(
     rank: int | torch.device,
     use_amp: bool,
     saving_dir_cp: str,
-    resume_checkpoint: Dict | None = None,
+    resume_checkpoint: dict[str, Any] | None = None,
     lr_scheduler: Optional[torch.optim.lr_scheduler.LRScheduler] = None,
     log_freq_loss: int = 100,
     checkpoint_freq: Optional[int] = None,
@@ -255,7 +255,11 @@ def train_and_validate(
                     checkpoint = {
                         "state_dict": deepcopy(model.state_dict()),
                         "optimizer": deepcopy(optimizer.state_dict()),
-                        "lr_scheduler": deepcopy(lr_scheduler.state_dict()),
+                        "lr_scheduler": (
+                            deepcopy(lr_scheduler.state_dict())
+                            if lr_scheduler is not None
+                            else None
+                        ),
                         "val_loss": val_loss,
                         "log_freq_loss": log_freq_loss,
                         "min_val_loss": min_val_loss,
@@ -278,7 +282,11 @@ def train_and_validate(
                     state={
                         "state_dict": deepcopy(model.state_dict()),
                         "optimizer": deepcopy(optimizer.state_dict()),
-                        "lr_scheduler": deepcopy(lr_scheduler.state_dict()),
+                        "lr_scheduler": (
+                            deepcopy(lr_scheduler.state_dict())
+                            if lr_scheduler is not None
+                            else None
+                        ),
                         "val_loss": last_val_loss,
                         "log_freq_loss": log_freq_loss,
                         "min_val_loss": min_val_loss,

@@ -116,7 +116,9 @@ def save_openweb(train_split: int, num_proc: int | None = None) -> None:
     # define BPE tokenizer
     bpe_tokenizer = tiktoken.get_encoding("gpt2")
 
-    def process(tokenizer: tiktoken.core.Encoding, example: dict) -> dict:
+    def process(
+        tokenizer: tiktoken.core.Encoding, example: dict[str, str]
+    ) -> dict[str, list[int] | int]:
         """
         Encode text and return length of tokens.
 

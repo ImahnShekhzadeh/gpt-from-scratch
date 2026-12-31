@@ -7,7 +7,7 @@ import os
 import re
 import subprocess
 from time import perf_counter
-from typing import Dict, List, Optional, Tuple
+from typing import Any, List, Optional, Tuple
 
 import numpy as np
 import tiktoken
@@ -384,7 +384,7 @@ def end_timer_and_log(
 
 def load_checkpoint(
     model: nn.Module,
-    checkpoint: dict,
+    checkpoint: dict[str, Any],
     optimizer: Optional[torch.optim.Optimizer] = None,
     lr_scheduler: Optional[torch.optim.lr_scheduler.LRScheduler] = None,
 ) -> None:
@@ -420,7 +420,9 @@ def load_checkpoint(
     logging.info(loading_msg)
 
 
-def save_checkpoint(state: Dict, filename: str = "my_checkpoint.pt") -> None:
+def save_checkpoint(
+    state: dict[str, Any], filename: str = "my_checkpoint.pt"
+) -> None:
     """Creates a model checkpoint to save and load a model.
 
     Params:

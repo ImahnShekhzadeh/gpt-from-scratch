@@ -1,5 +1,5 @@
 import math
-from typing import Optional, Tuple
+from typing import Literal, Optional, Tuple, overload
 
 import torch
 from torch import nn
@@ -173,12 +173,29 @@ class MultiHeadAttention(nn.Module):
             self.qkv_proj.bias.data.fill_(0)
             self.o_proj.bias.data.fill_(0)
 
+    @overload
+    def forward(
+        self,
+        x: torch.Tensor,
+        attn_mask: torch.Tensor | None = None,
+        return_attention: Literal[False] = False,
+    ) -> torch.Tensor: ...
+
+    @overload
+    def forward(
+        self,
+        x: torch.Tensor,
+        attn_mask: torch.Tensor | None = None,
+        *,
+        return_attention: Literal[True],
+    ) -> tuple[torch.Tensor, torch.Tensor]: ...
+
     def forward(
         self,
         x: torch.Tensor,
         attn_mask: Optional[torch.Tensor] = None,
         return_attention: Optional[bool] = False,
-    ) -> torch.Tensor:
+    ) -> torch.Tensor | tuple[torch.Tensor, torch.Tensor]:
         """
         Forward pass.
 
