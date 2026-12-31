@@ -7,7 +7,7 @@ import os
 import re
 import subprocess
 from time import perf_counter
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple, cast
 
 import numpy as np
 import tiktoken
@@ -90,7 +90,7 @@ class _StepLogRichHandler(RichHandler):
     leaving the rest of the line and the plain-text `run.log` untouched."""
 
     def render_message(self, record: logging.LogRecord, message: str) -> Text:
-        text = super().render_message(record, message)
+        text = cast(Text, super().render_message(record, message))
         color = getattr(record, "log_color", None)
         if color is not None:
             match = re.search(r"val=[0-9.eE+-]+", text.plain)
@@ -467,7 +467,7 @@ def generate_text(
     block_size: int,
     use_amp: bool,
     vocab: Optional[List[str]],
-    rank: str | int | torch.device,
+    rank: int | torch.device,
     temperature: float = 1.0,
     top_k: Optional[int] = None,
     prompt: str = "\n",
