@@ -56,7 +56,7 @@ def run(
 
     if cfg.training.use_ddp:
         setup(
-            rank=rank,
+            rank=rank,  # pyright: ignore[reportArgumentType]
             world_size=world_size,
         )
 
