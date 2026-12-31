@@ -60,11 +60,9 @@ def setup(rank: int, world_size: int, backend: str = "nccl"):
         world_size: Number of processes participating in the job.
         backend: Backend to use.
     """
-
     os.environ["MASTER_ADDR"] = "localhost"  # NOTE: might have to be adjusted
     os.environ["MASTER_PORT"] = "12355"
-
-    # initialize the process group
+    torch.cuda.set_device(rank)
     dist.init_process_group(
         backend=backend,
         rank=rank,
