@@ -52,7 +52,10 @@ def run(
     """
 
     if cfg.training.seed_number is not None:
-        torch.manual_seed(cfg.training.seed_number)
+        seed_number = cfg.training.seed_number
+        if isinstance(rank, int):
+            seed_number += rank  # for DDP setup
+        torch.manual_seed(seed_number)
 
     if cfg.training.use_ddp:
         setup(
