@@ -66,7 +66,7 @@ def run(
     )
 
     # define transformer
-    model = Transformer(
+    model: nn.Module = Transformer(
         num_layers=cfg.model.num_layers,
         embedding_dim=cfg.model.embedding_dim,
         num_heads=cfg.model.num_heads,
@@ -100,7 +100,7 @@ def run(
         logging.info(f"Compiling model in {cfg.training.compile_mode} mode...")
         model = torch.compile(
             model, mode=cfg.training.compile_mode, fullgraph=False
-        )
+        )  # pyright: ignore[reportAssignmentType]
 
     # Optimizer: weight decay on all params EXCEPT those of nn.Embedding / nn.LayerNorm
     # modules (their weights and biases are exempt); identity-based grouping
