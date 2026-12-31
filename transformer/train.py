@@ -255,7 +255,11 @@ def train_and_validate(
                     checkpoint = {
                         "state_dict": deepcopy(model.state_dict()),
                         "optimizer": deepcopy(optimizer.state_dict()),
-                        "lr_scheduler": deepcopy(lr_scheduler.state_dict()),
+                        "lr_scheduler": (
+                            deepcopy(lr_scheduler.state_dict())
+                            if lr_scheduler is not None
+                            else None
+                        ),
                         "val_loss": val_loss,
                         "log_freq_loss": log_freq_loss,
                         "min_val_loss": min_val_loss,
@@ -278,7 +282,11 @@ def train_and_validate(
                     state={
                         "state_dict": deepcopy(model.state_dict()),
                         "optimizer": deepcopy(optimizer.state_dict()),
-                        "lr_scheduler": deepcopy(lr_scheduler.state_dict()),
+                        "lr_scheduler": (
+                            deepcopy(lr_scheduler.state_dict())
+                            if lr_scheduler is not None
+                            else None
+                        ),
                         "val_loss": last_val_loss,
                         "log_freq_loss": log_freq_loss,
                         "min_val_loss": min_val_loss,
