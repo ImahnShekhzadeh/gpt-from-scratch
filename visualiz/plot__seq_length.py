@@ -5,10 +5,9 @@ sentences in the the IWSLT2017 DE-EN dataset for a fixed vocabulary size.
 
 import argparse
 from datetime import datetime as dt
-from typing import cast
 
 import numpy as np
-from datasets import DatasetDict, load_dataset
+from datasets import load_dataset
 from matplotlib import pyplot as plt
 from matplotlib import ticker
 from tokenizers import Tokenizer
@@ -21,7 +20,7 @@ def main(args: argparse.Namespace) -> None:
 
     # load dataset
     # type: `datasets.dataset_dict.DatasetDict`
-    data = cast(DatasetDict, load_dataset("iwslt2017", "iwslt2017-de-en"))
+    data = load_dataset("iwslt2017", "iwslt2017-de-en")
 
     # load tokenizer with fixed vocab length
     tokenizer = Tokenizer.from_file(args.tokenizer_file)
@@ -33,7 +32,7 @@ def main(args: argparse.Namespace) -> None:
     # plot frequency
     bins = np.arange(min(token_lengths) - 1, max(token_lengths) + 2, 1) - 0.01
 
-    plt.hist(token_lengths, bins=bins.tolist(), align="left")
+    plt.hist(token_lengths, bins=bins, align="left")
     ax = plt.gca()
     ax.xaxis.set_minor_locator(ticker.MultipleLocator(base=2))
     ax.xaxis.set_major_locator(ticker.MultipleLocator(base=10))

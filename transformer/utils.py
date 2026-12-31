@@ -7,7 +7,7 @@ import os
 import re
 import subprocess
 from time import perf_counter
-from typing import Any, List, Optional, Tuple, cast
+from typing import Any, List, Optional, Tuple
 
 import numpy as np
 import tiktoken
@@ -19,8 +19,6 @@ from rich.text import Text
 from torch import Tensor, autocast
 from torch import distributed as dist
 from torch import nn
-
-from architecture.models import Transformer
 
 lazy from data import decode, encode
 
@@ -92,7 +90,7 @@ class _StepLogRichHandler(RichHandler):
     leaving the rest of the line and the plain-text `run.log` untouched."""
 
     def render_message(self, record: logging.LogRecord, message: str) -> Text:
-        text = cast(Text, super().render_message(record, message))
+        text = super().render_message(record, message)
         color = getattr(record, "log_color", None)
         if color is not None:
             match = re.search(r"val=[0-9.eE+-]+", text.plain)
@@ -471,7 +469,7 @@ def generate_text(
     block_size: int,
     use_amp: bool,
     vocab: Optional[List[str]],
-    rank: int | torch.device,
+    rank: str | int | torch.device,
     temperature: float = 1.0,
     top_k: Optional[int] = None,
     prompt: str = "\n",
@@ -494,7 +492,6 @@ def generate_text(
     """
     model.eval()
 
-    tokenizer: tiktoken.core.Encoding | None = None
     if vocab is not None:
         start_ids = encode(prompt, vocab=vocab)
     else:
@@ -511,7 +508,7 @@ def generate_text(
         dtype=torch.float16,
         enabled=use_amp,
     ):
-        gen_tok = cast(Transformer, model).generate(
+        gen_tok = model.generate(
             x,
             max_new_tokens=max_new_tokens,
             block_size=block_size,
@@ -524,7 +521,7 @@ def generate_text(
     if vocab is not None:
         generated_text = decode(gen_tok.squeeze(dim=0).tolist(), vocab=vocab)
     else:
-        generated_text = cast(tiktoken.core.Encoding, tokenizer).decode(
+        generated_text = tokenizer.decode(
             tokens=gen_tok.squeeze(dim=0).tolist()
         )
     logging.info(f"Generated text:\n\n{generated_text}")

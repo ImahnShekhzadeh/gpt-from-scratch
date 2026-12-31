@@ -99,8 +99,6 @@ def train_and_validate(
             f"until step {num_steps}."
         )
     initial_min_val_loss = min_val_loss
-    train_loss = 0.0
-    checkpoint: dict[str, Any] | None = None
 
     console = Console()
     show_progress = rank in [0, torch.device("cpu")]
@@ -149,24 +147,24 @@ def train_and_validate(
     for step in range(start_step, num_steps):
         model.train()
 
-        x, y = get_batch(
+        X, Y = get_batch(
             data=train_data,
             batch_size=batch_size,
             block_size=block_size,
             device=rank,
-        )  # x: `[N, block_size]`, y: `[N, block_size]`
-        mask = get_subsequent_mask(size=x.shape[1], rank=rank)
+        )  # X: `[N, block_size]`, Y: `[N, block_size]`
+        mask = get_subsequent_mask(size=X.shape[1], rank=rank)
 
         optimizer.zero_grad()
 
         with autocast(
-            device_type=x.device.type,
+            device_type=X.device.type,
             dtype=torch.float16,
             enabled=use_amp,
         ):
-            output = model(x, mask=mask)  # `[N, block_size, vocab_size]`
+            output = model(X, mask=mask)  # `[N, block_size, vocab_size]`
             loss = cce_mean(
-                output.reshape(-1, output.shape[-1]), y.reshape(-1)
+                output.reshape(-1, output.shape[-1]), Y.reshape(-1)
             )
 
         scaler.scale(loss).backward()
@@ -184,23 +182,23 @@ def train_and_validate(
         # validation stuff:
         model.eval()
         with torch.no_grad():
-            x, y = get_batch(
+            X, Y = get_batch(
                 data=val_data,
                 batch_size=batch_size,
                 block_size=block_size,
                 device=rank,
             )
-            mask = get_subsequent_mask(size=x.shape[1], rank=rank)
+            mask = get_subsequent_mask(size=X.shape[1], rank=rank)
 
             with autocast(
-                device_type=x.device.type,
+                device_type=X.device.type,
                 dtype=torch.float16,
                 enabled=use_amp,
             ):
-                val_output = model(x, mask=mask)
+                val_output = model(X, mask=mask)
                 val_loss = cce_mean(
                     val_output.reshape(-1, val_output.shape[-1]),
-                    y.reshape(-1),
+                    Y.reshape(-1),
                 )
             val_losses.append(val_loss.item())
 
@@ -328,7 +326,6 @@ def train_and_validate(
             device=rank,
         )
         if min_val_loss < initial_min_val_loss:
-            assert checkpoint is not None
             save_checkpoint(
                 state=checkpoint,
                 filename=os.path.join(

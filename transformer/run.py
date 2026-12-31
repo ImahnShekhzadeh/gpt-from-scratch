@@ -8,7 +8,6 @@ Configuration is done with Hydra: settings live in
 
 import logging
 from datetime import datetime as dt
-from typing import Any, cast
 
 import hydra
 import torch
@@ -57,7 +56,7 @@ def run(
 
     if cfg.training.use_ddp:
         setup(
-            rank=cast(int, rank),
+            rank=rank,
             world_size=world_size,
         )
 
@@ -67,7 +66,7 @@ def run(
     )
 
     # define transformer
-    model: nn.Module = Transformer(
+    model = Transformer(
         num_layers=cfg.model.num_layers,
         embedding_dim=cfg.model.embedding_dim,
         num_heads=cfg.model.num_heads,
@@ -89,9 +88,7 @@ def run(
             wandb.init(
                 project="transformer",
                 name=dt.now().strftime("%dp%mp%Y_%Hp%M"),
-                config=cast(
-                    dict[str, Any], OmegaConf.to_container(cfg, resolve=True)
-                ),
+                config=OmegaConf.to_container(cfg, resolve=True),
             )
 
         log_parameter_table(model)
@@ -101,11 +98,8 @@ def run(
     # compile model if specified
     if cfg.training.compile_mode is not None:
         logging.info(f"Compiling model in {cfg.training.compile_mode} mode...")
-        model = cast(
-            nn.Module,
-            torch.compile(
-                model, mode=cfg.training.compile_mode, fullgraph=False
-            ),
+        model = torch.compile(
+            model, mode=cfg.training.compile_mode, fullgraph=False
         )
 
     # Optimizer: weight decay on all params EXCEPT those of nn.Embedding / nn.LayerNorm
