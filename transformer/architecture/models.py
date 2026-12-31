@@ -131,7 +131,7 @@ class Transformer(nn.Module):
     def forward(
         self,
         x: torch.Tensor,
-        mask: Optional[torch.Tensor] = None,
+        mask: torch.Tensor,
     ) -> torch.Tensor:
         """
         Forward pass through the transformer model.
