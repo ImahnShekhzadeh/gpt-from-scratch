@@ -19,6 +19,7 @@ from rich.text import Text
 from torch import Tensor, autocast
 from torch import distributed as dist
 from torch import nn
+from torch.nn.parallel import DistributedDataParallel as DDP
 
 lazy from data import decode, encode
 from architecture.models import Transformer
@@ -42,6 +43,23 @@ def get_total_norm_grads(model: nn.Module) -> float:
     total_norm = total_norm**0.5
 
     return total_norm
+
+
+def unwrap_ddp(model: nn.Module) -> nn.Module:
+    """
+    Unwrap a DistributedDataParallel (DDP) model. This is a helper function for the
+    saving and loading of checkpoints of a model wrapped in DDP.
+
+    Args:
+        model: Model to unwrap.
+
+    Returns:
+        The underlying module if `model` is DDP-wrapped, otherwise the
+        original model.
+    """
+    if isinstance(model, DDP):
+        return model.module
+    return model
 
 
 def cleanup():
@@ -388,6 +406,7 @@ def load_checkpoint(
         lr_scheduler: Learning rate scheduler.
         optimizer: Optimizer for which state dict is loaded.
     """
+    model = unwrap_ddp(model)
     model.load_state_dict(state_dict=checkpoint["state_dict"])
     if lr_scheduler is not None:
         # load state dict of scheduler prior to that of the optimizer, see
@@ -413,9 +432,10 @@ def load_checkpoint(
 
 
 def save_checkpoint(state: Dict, filename: str = "my_checkpoint.pt") -> None:
-    """Creates a model checkpoint to save and load a model.
+    """
+    Save a checkpoint.
 
-    Params:
+    Args:
         state: State of model and optimizer in a dictionary.
         filename: The name of the checkpoint.
     """

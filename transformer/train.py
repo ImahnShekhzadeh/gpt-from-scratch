@@ -33,6 +33,7 @@ from utils import (
     load_checkpoint,
     save_checkpoint,
     start_timer,
+    unwrap_ddp,
 )
 
 
@@ -253,7 +254,7 @@ def train_and_validate(
                     min_val_loss = val_loss
                     steps_since_improvement = 0
                     checkpoint = {
-                        "state_dict": deepcopy(model.state_dict()),
+                        "state_dict": deepcopy(unwrap_ddp(model).state_dict()),
                         "optimizer": deepcopy(optimizer.state_dict()),
                         "lr_scheduler": (
                             deepcopy(lr_scheduler.state_dict())
@@ -280,7 +281,7 @@ def train_and_validate(
             ):
                 save_checkpoint(
                     state={
-                        "state_dict": deepcopy(model.state_dict()),
+                        "state_dict": deepcopy(unwrap_ddp(model).state_dict()),
                         "optimizer": deepcopy(optimizer.state_dict()),
                         "lr_scheduler": (
                             deepcopy(lr_scheduler.state_dict())
