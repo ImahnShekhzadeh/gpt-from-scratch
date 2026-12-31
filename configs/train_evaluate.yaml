@@ -26,8 +26,6 @@ training:
   use_amp: true  # automatic mixed precision
   batch_size: 128
   num_steps: 10000
-  pin_memory: true
-  num_workers: 4
   compile_mode: "default"  # mode for `torch.compile`; null = no compilation
   log_freq_loss: 100
   checkpoint_freq: null  # save an additional checkpoint "cp_step_<step>.pt" every this many steps, independently of logging (rank 0 only, resumable via `model.loading_path`); null = only the best-val "cp.pt"

@@ -127,13 +127,6 @@ def check_train_evaluation_options(cfg: DictConfig) -> None:
             f"``{cfg.training.compile_mode}`` is not a valid compile mode in "
             "``torch.compile()``."
         )
-    if cfg.training.pin_memory and cfg.training.num_workers <= 0:
-        raise ValueError(
-            "With pinned memory, ``training.num_workers > 0`` should be "
-            "chosen, cf. "
-            "https://stackoverflow.com/questions/55563376/pytorch-how"
-            "-does-pin-memory-work-in-dataloader"
-        )
     if not 0 <= cfg.model.dropout_rate < 1:
         raise ValueError(
             "``model.dropout_rate`` should be chosen between 0 (inclusive) and 1 "
