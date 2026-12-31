@@ -5,6 +5,8 @@ from torch import nn
 
 
 class PositionalEncoding(nn.Module):
+    pos_encod: torch.Tensor
+
     def __init__(self, max__seq_length: int, embed_dim: int) -> None:
         """
         Positional encoder.
@@ -54,7 +56,7 @@ class PositionalEncoding(nn.Module):
         )
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        """ "
+        """
         Forward pass.
 
         Args:
