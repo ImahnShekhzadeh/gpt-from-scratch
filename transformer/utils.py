@@ -21,6 +21,7 @@ from torch import distributed as dist
 from torch import nn
 
 lazy from data import decode, encode
+from transformer.architecture.models import Transformer
 
 
 def get_total_norm_grads(model: nn.Module) -> float:
@@ -462,7 +463,7 @@ def log_parameter_table(model: nn.Module) -> None:
 
 @torch.no_grad()
 def generate_text(
-    model: nn.Module,
+    model: Transformer,
     max_new_tokens: int,
     block_size: int,
     use_amp: bool,
@@ -522,7 +523,7 @@ def generate_text(
         generated_text = tokenizer.decode(
             tokens=gen_tok.squeeze(dim=0).tolist()
         )
-    logging.info(f"Generated text:\n\n{generated_text}")
+    logging.info(f"Generated text:\n{generated_text}")
     logging.info(
         f"Generated {num_new_tokens} tokens in {elapsed:.2f} s "
         f"({num_new_tokens / elapsed:.2f} tokens/s)"
