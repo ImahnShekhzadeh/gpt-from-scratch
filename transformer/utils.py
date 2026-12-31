@@ -21,7 +21,7 @@ from torch import distributed as dist
 from torch import nn
 
 lazy from data import decode, encode
-from transformer.architecture.models import Transformer
+from architecture.models import Transformer
 
 
 def get_total_norm_grads(model: nn.Module) -> float:
