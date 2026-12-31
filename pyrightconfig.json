@@ -2,6 +2,5 @@
   "venvPath": ".",
   "venv": ".venv",
   "pythonVersion": "3.15",
-  "reportImplicitRelativeImport": "none",
-   "reportImportCycles": "none"
+  "typeCheckingMode": "basic"
 }
