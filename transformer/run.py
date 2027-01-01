@@ -50,6 +50,18 @@ def run(
         output_dir: Hydra's per-run output directory (checkpoints are saved
             there, next to `run.log`)
     """
+    if rank in [0, torch.device("cpu")]:
+        if cfg.training.use_ddp:
+            # each rank has its own Python interpreter; hence, for rank 0 and CPU,
+            # logging is configured separately (the other ranks do not log)
+            logging.basicConfig(
+                level=logging.INFO,
+                handlers=[
+                    logging.FileHandler(f"{output_dir}/rank_0.log"),
+                    logging.StreamHandler(),
+                ],
+                force=True,
+            )
 
     if cfg.training.seed_number is not None:
         seed_number = cfg.training.seed_number
