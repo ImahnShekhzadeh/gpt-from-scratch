@@ -57,17 +57,16 @@ def run(
                 torch.cuda.get_device_name(i) for i in range(num_gpus)
             ]
             logging.info(f"GPU(s): {list_gpus}\n")
-
         git_info = get_git_info()
         if git_info is not None:
             git_branch, git_sha = git_info
             logging.info(f"Git branch: {git_branch}, commit: {git_sha}")
 
-        if cfg.training.use_ddp:
-            setup(
-                rank=rank,  # pyright: ignore[reportArgumentType]
-                world_size=world_size,
-            )
+    if cfg.training.use_ddp:
+        setup(
+            rank=rank,  # pyright: ignore[reportArgumentType]
+            world_size=world_size,
+        )
 
     if cfg.training.seed_number is not None:
         seed_number = cfg.training.seed_number
