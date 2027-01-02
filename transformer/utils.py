@@ -69,7 +69,7 @@ def cleanup():
     dist.destroy_process_group()
 
 
-def setup(rank: int, world_size: int, backend: str = "nccl"):
+def setup_ddp(rank: int, world_size: int, backend: str = "nccl"):
     """
     Initialize the distributed environment.
 

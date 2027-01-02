@@ -29,7 +29,7 @@ from utils import (
     load_checkpoint,
     load_datasets,
     log_parameter_table,
-    setup,
+    setup_ddp,
     setup_logging,
 )
 
@@ -63,7 +63,7 @@ def run(
             logging.info(f"Git branch: {git_branch}, commit: {git_sha}")
 
     if cfg.training.use_ddp:
-        setup(
+        setup_ddp(
             rank=rank,  # pyright: ignore[reportArgumentType]
             world_size=world_size,
         )
