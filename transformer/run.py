@@ -235,7 +235,6 @@ def main(cfg: DictConfig) -> None:
         cfg: configuration from Hydra containing keys and values
     """
     check_train_evaluation_options(cfg)
-    use_compact_log_format()
 
     # Hydra's per-run output dir (contains `run.log`, which captures the root
     # logger); checkpoints are saved there as well
