@@ -40,3 +40,4 @@ generation:
   prompt: "\n"  # conditioning prompt to start generation from
   temperature: 1.0
   top_k: 200
+  compile_dynamic: false  # A/B experiment: compile the generation forward pass with `torch.compile(dynamic=True)`; compile + warmup time is logged separately and excluded from tokens/s

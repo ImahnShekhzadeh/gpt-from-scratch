@@ -217,6 +217,7 @@ def run(
             temperature=cfg.generation.temperature,
             top_k=cfg.generation.top_k,
             prompt=cfg.generation.prompt,
+            compile_dynamic=cfg.generation.compile_dynamic,
         )
 
     if cfg.training.use_ddp:

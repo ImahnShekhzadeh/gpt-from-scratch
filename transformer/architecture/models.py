@@ -1,5 +1,5 @@
 import math
-from typing import Optional
+from typing import Callable, Optional
 
 import torch
 from torch import nn
@@ -165,6 +165,7 @@ class Transformer(nn.Module):
         block_size: int,
         temperature: float = 1.0,
         top_k: Optional[int] = None,
+        forward_fn: Optional[Callable[..., torch.Tensor]] = None,
     ) -> torch.Tensor:
         """
         Generate text using the transformer model.
@@ -176,6 +177,10 @@ class Transformer(nn.Module):
                 predictions will be more diverse, for `temperature < 1`,
                 predictions will be more conservative.
             top_k: Top-k sampling.
+            forward_fn: Optional callable used instead of `self(...)` for the
+                forward pass, e.g. a `torch.compile()`d model for the
+                generation compile A/B experiment. Default `None` uses
+                `self(...)`.
 
         Returns:
             Output tensor of shape `(N, T + max_new_tokens)`.
@@ -186,7 +191,10 @@ class Transformer(nn.Module):
             # generate mask
             mask = get_subsequent_mask(size=x_cond.shape[1], rank=x.device)
             # get model predictions for next token
-            logits = self(x_cond, mask=mask)
+            if forward_fn is None:
+                logits = self(x_cond, mask=mask)
+            else:
+                logits = forward_fn(x_cond, mask=mask)
             # get logits at last token in sequence and scale by temperature
             logits = logits[:, -1, :] / temperature
             # apply top-k sampling

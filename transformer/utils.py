@@ -7,7 +7,7 @@ import os
 import re
 import subprocess
 from time import perf_counter
-from typing import Dict, List, Optional, Tuple, cast
+from typing import Callable, Dict, List, Optional, Tuple, cast
 
 import numpy as np
 import tiktoken
@@ -490,6 +490,7 @@ def generate_text(
     temperature: float = 1.0,
     top_k: Optional[int] = None,
     prompt: str = "\n",
+    compile_dynamic: bool = False,
 ) -> None:
     """
     Generate text from the model.
@@ -506,6 +507,13 @@ def generate_text(
             predictions will be more conservative.
         top_k: Top-k sampling.
         prompt: Conditioning prompt to start generation from.
+        compile_dynamic: A/B experiment flag. If `True`, the forward pass used
+            inside `generate` is compiled with `torch.compile(dynamic=True)`
+            (which handles the growing sequence length). Compilation happens
+            in a warmup run whose time is logged separately and excluded from
+            the tokens/s measurement; the RNG state is restored afterwards so
+            that the timed run samples the same tokens as an eager run with
+            the same seed.
     """
     model.eval()
 
@@ -519,6 +527,36 @@ def generate_text(
         )
     x = torch.tensor(start_ids, dtype=torch.long, device=rank).unsqueeze(dim=0)
 
+    forward_fn: Optional[Callable[..., torch.Tensor]] = None
+    if compile_dynamic:
+        # NB: compiling the outer model alone would not affect `generate`,
+        # which calls the eager forward; the compiled module must be passed
+        # in explicitly as `forward_fn`
+        forward_fn = torch.compile(model, dynamic=True)
+
+        # pay the compilation cost in a warmup run so that it is excluded
+        # from the timed measurement, and restore the RNG state afterwards
+        # so that the timed run samples the same tokens as an eager run
+        cpu_rng_state = torch.random.get_rng_state()
+        cuda_rng_state = torch.cuda.get_rng_state_all() if x.is_cuda else None
+        warmup_start = start_timer(rank)
+        model.generate(
+            x,
+            max_new_tokens=2,
+            block_size=block_size,
+            temperature=temperature,
+            top_k=top_k,
+            forward_fn=forward_fn,
+        )
+        warmup_elapsed = end_timer_and_log(warmup_start, rank, log=False)
+        torch.random.set_rng_state(cpu_rng_state)
+        if cuda_rng_state is not None:
+            torch.cuda.set_rng_state_all(cuda_rng_state)
+        logging.info(
+            f"Generation compile + warmup time = {warmup_elapsed:.2f} s "
+            "(excluded from the tokens/s measurement below)"
+        )
+
     start_time = start_timer(rank)
     with autocast(
         device_type=x.device.type,
@@ -531,6 +569,7 @@ def generate_text(
             block_size=block_size,
             temperature=temperature,
             top_k=top_k,
+            forward_fn=forward_fn,
         )
     elapsed = end_timer_and_log(start_time, rank, log=False)
     num_new_tokens = gen_tok.shape[1] - x.shape[1]
