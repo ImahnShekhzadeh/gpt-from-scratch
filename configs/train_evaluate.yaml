@@ -1,3 +1,6 @@
+defaults:
+  - override hydra/job_logging: none  # disable Hydra's own log file.
+
 model:
   loading_path: null  # checkpoint to load (generation / continued training)
   num_layers: 6

@@ -30,7 +30,7 @@ from utils import (
     load_datasets,
     log_parameter_table,
     setup,
-    use_compact_log_format,
+    setup_logging,
 )
 
 
