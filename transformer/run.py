@@ -8,6 +8,7 @@ Configuration is done with Hydra: settings live in
 
 import logging
 from datetime import datetime as dt
+from typing import cast
 
 import hydra
 import torch
@@ -207,7 +208,7 @@ def run(
             wandb.finish()
         model.eval()
         generate_text(
-            model=unwrap_ddp(model),
+            model=cast(Transformer, unwrap_ddp(model)),
             vocab=vocab,
             block_size=cfg.model.block_size,
             use_amp=cfg.training.use_amp,
