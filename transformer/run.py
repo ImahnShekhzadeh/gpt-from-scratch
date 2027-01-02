@@ -50,12 +50,6 @@ def run(
         output_dir: Hydra's per-run output directory (checkpoints are saved
             there, next to `run.log`)
     """
-    if cfg.training.seed_number is not None:
-        seed_number = cfg.training.seed_number
-        if isinstance(rank, int):
-            seed_number += rank  # for DDP setup
-        torch.manual_seed(seed_number)
-
     if cfg.training.use_ddp:
         if rank == 0:
             # each rank has its own Python interpreter; hence, for rank 0 and CPU,
@@ -71,6 +65,12 @@ def run(
             rank=rank,  # pyright: ignore[reportArgumentType]
             world_size=world_size,
         )
+
+    if cfg.training.seed_number is not None:
+        seed_number = cfg.training.seed_number
+        if isinstance(rank, int):
+            seed_number += rank  # for DDP setup
+        torch.manual_seed(seed_number)
 
     # load datasets (`vocab` can be `None`)
     train_data, val_data, vocab_size, vocab = load_datasets(
