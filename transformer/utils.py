@@ -509,11 +509,13 @@ def generate_text(
         prompt: Conditioning prompt to start generation from.
         compile_dynamic: A/B experiment flag. If `True`, the forward pass used
             inside `generate` is compiled with `torch.compile(dynamic=True)`
-            (which handles the growing sequence length). Compilation happens
-            in a warmup run whose time is logged separately and excluded from
-            the tokens/s measurement; the RNG state is restored afterwards so
-            that the timed run samples the same tokens as an eager run with
-            the same seed.
+            (which handles the growing sequence length).
+
+    In both modes a warmup generation runs before the timed run, covering
+    every forward shape of the timed run (including the cropped regime beyond
+    `block_size`); its time is logged separately and excluded from the tokens/s
+    measurement, and the RNG state is restored afterwards so that the timed
+    run samples the same tokens as a run without warmup with the same seed.
     """
     model.eval()
 
@@ -534,15 +536,24 @@ def generate_text(
         # in explicitly as `forward_fn`
         forward_fn = torch.compile(model, dynamic=True)
 
-        # pay the compilation cost in a warmup run so that it is excluded
-        # from the timed measurement, and restore the RNG state afterwards
-        # so that the timed run samples the same tokens as an eager run
+    with autocast(
+        device_type=x.device.type,
+        dtype=torch.float16,
+        enabled=use_amp,
+    ):
+        # warmup run in both modes, under the same autocast settings as the
+        # timed run, so that one-time costs (CUDA/cuBLAS initialization for
+        # eager; compilation for compiled) are excluded from the timed
+        # measurement; it covers every forward shape of the timed run,
+        # including the cropped regime beyond `block_size`, and the RNG state
+        # is restored afterwards so that the timed run samples the same
+        # tokens as a run without warmup
         cpu_rng_state = torch.random.get_rng_state()
         cuda_rng_state = torch.cuda.get_rng_state_all() if x.is_cuda else None
         warmup_start = start_timer(rank)
         model.generate(
             x,
-            max_new_tokens=2,
+            max_new_tokens=min(max_new_tokens, block_size),
             block_size=block_size,
             temperature=temperature,
             top_k=top_k,
@@ -552,17 +563,13 @@ def generate_text(
         torch.random.set_rng_state(cpu_rng_state)
         if cuda_rng_state is not None:
             torch.cuda.set_rng_state_all(cuda_rng_state)
+        mode = "compiled, dynamic=True" if compile_dynamic else "eager"
         logging.info(
-            f"Generation compile + warmup time = {warmup_elapsed:.2f} s "
+            f"Generation warmup time ({mode}) = {warmup_elapsed:.2f} s "
             "(excluded from the tokens/s measurement below)"
         )
 
-    start_time = start_timer(rank)
-    with autocast(
-        device_type=x.device.type,
-        dtype=torch.float16,
-        enabled=use_amp,
-    ):
+        start_time = start_timer(rank)
         gen_tok = model.generate(
             x,
             max_new_tokens=max_new_tokens,
