@@ -31,6 +31,7 @@ from utils import (
     log_parameter_table,
     setup_ddp,
     setup_logging,
+    unwrap_ddp,
 )
 
 
@@ -201,16 +202,12 @@ def run(
             checkpoint_freq=cfg.training.checkpoint_freq,
         )
 
-    # destroy process group if DDP was used (for clean exit)
-    if cfg.training.use_ddp:
-        cleanup()
-
     if rank in [0, torch.device("cpu")]:
         if wandb_logging:
             wandb.finish()
         model.eval()
         generate_text(
-            model=model,
+            model=unwrap_ddp(model),
             vocab=vocab,
             block_size=cfg.model.block_size,
             use_amp=cfg.training.use_amp,
@@ -220,6 +217,10 @@ def run(
             top_k=cfg.generation.top_k,
             prompt=cfg.generation.prompt,
         )
+
+    if cfg.training.use_ddp:
+        # destroy process group if DDP was used (for clean exit)
+        cleanup()
 
 
 @hydra.main(
