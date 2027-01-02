@@ -48,23 +48,26 @@ def run(
         world_size: number of processes
         cfg: configuration from Hydra containing keys and values
         output_dir: Hydra's per-run output directory (checkpoints are saved
-            there, next to `run.log`)
+            there)
     """
-    if cfg.training.use_ddp:
-        if rank == 0:
-            # each rank has its own Python interpreter; hence, for rank 0 and CPU,
-            # logging is configured separately (the other ranks do not log)
-            logging.basicConfig(
-                level=logging.INFO,
-                handlers=[
-                    logging.FileHandler(f"{output_dir}/rank_0.log"),
-                    logging.StreamHandler(),
-                ],
+    if rank in [0, torch.device("cpu")]:
+        setup_logging(output_dir)
+        if (num_gpus := torch.cuda.device_count()) >= 1:
+            list_gpus = [
+                torch.cuda.get_device_name(i) for i in range(num_gpus)
+            ]
+            logging.info(f"GPU(s): {list_gpus}\n")
+
+        git_info = get_git_info()
+        if git_info is not None:
+            git_branch, git_sha = git_info
+            logging.info(f"Git branch: {git_branch}, commit: {git_sha}")
+
+        if cfg.training.use_ddp:
+            setup(
+                rank=rank,  # pyright: ignore[reportArgumentType]
+                world_size=world_size,
             )
-        setup(
-            rank=rank,  # pyright: ignore[reportArgumentType]
-            world_size=world_size,
-        )
 
     if cfg.training.seed_number is not None:
         seed_number = cfg.training.seed_number
@@ -240,15 +243,6 @@ def main(cfg: DictConfig) -> None:
 
     # define world size (number of GPUs)
     world_size = torch.cuda.device_count()
-
-    if torch.cuda.is_available():
-        list_gpus = [torch.cuda.get_device_name(i) for i in range(world_size)]
-        logging.info(f"GPU(s): {list_gpus}\n")
-
-    git_info = get_git_info()
-    if git_info is not None:
-        git_branch, git_sha = git_info
-        logging.info(f"Git branch: {git_branch}, commit: {git_sha}")
 
     if cfg.training.use_ddp and world_size > 1:
         # When using a single GPU per process and per
